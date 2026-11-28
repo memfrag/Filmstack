@@ -7,9 +7,9 @@ import AppRouting
 
 /// The top-level view inside the main `WindowGroup`.
 ///
-/// On iOS, this view layers the bootstrapping splash and onboarding flow over the
-/// platform dispatcher (`RootView`). On macOS and visionOS, it skips straight to
-/// `RootView` — those platforms don't ship splash/onboarding by default.
+/// On iOS, this view layers the bootstrapping splash over the platform
+/// dispatcher (`RootView`). Every platform shows the first-launch welcome
+/// (`firstLaunchWelcome()`) over it.
 ///
 struct MainSceneView: View {
 
@@ -20,12 +20,7 @@ struct MainSceneView: View {
     var body: some View {
         #if os(iOS)
         Bootstrapped {
-            // Onboarding is turned off for now (it's only a placeholder
-            // button); put `Onboarded { … }` back around `rootContent` to
-            // bring it back.
-            // Onboarded {
             rootContent
-            // }
         } task: {
             await refreshAuth()
         }
@@ -41,6 +36,7 @@ struct MainSceneView: View {
                 presentable(destination)
             }
             .environment(\.presentationNamespace, presentationMainNamespace)
+            .firstLaunchWelcome()
     }
 
     // MARK: Navigation
