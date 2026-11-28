@@ -78,6 +78,10 @@ private struct BrowseTab: View {
         case letterboxd
     }
 
+    /// One column on a phone; two side by side on a wide screen such as the
+    /// unfolded iPhone Duo in landscape, so the cards don't stretch so wide.
+    private static let columns = [GridItem(.adaptive(minimum: 360), spacing: 12, alignment: .top)]
+
     @Environment(AppSettings.self) private var appSettings
     private let discover = DiscoverStore.shared
     private let letterboxd = LetterboxdStore.shared
@@ -87,29 +91,33 @@ private struct BrowseTab: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionHeader("Discover")
-                    ForEach(DiscoverList.allCases, id: \.self) { list in
-                        NavigationLink(value: Route.discover(list)) {
-                            BrowseCard(
-                                title: list.title,
-                                subtitle: subtitle(for: list),
-                                systemImage: list.systemImage,
-                                posterURLs: posterURLs(for: list)
-                            )
+                    LazyVGrid(columns: Self.columns, spacing: 12) {
+                        ForEach(DiscoverList.allCases, id: \.self) { list in
+                            NavigationLink(value: Route.discover(list)) {
+                                BrowseCard(
+                                    title: list.title,
+                                    subtitle: subtitle(for: list),
+                                    systemImage: list.systemImage,
+                                    posterURLs: posterURLs(for: list)
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
 
                     sectionHeader("Miscellaneous")
                         .padding(.top, 12)
-                    NavigationLink(value: Route.letterboxd) {
-                        BrowseCard(
-                            title: "Letterboxd",
-                            subtitle: letterboxdSubtitle,
-                            systemImage: "film.stack",
-                            posterURLs: letterboxdPosterURLs
-                        )
+                    LazyVGrid(columns: Self.columns, spacing: 12) {
+                        NavigationLink(value: Route.letterboxd) {
+                            BrowseCard(
+                                title: "Letterboxd",
+                                subtitle: letterboxdSubtitle,
+                                systemImage: "film.stack",
+                                posterURLs: letterboxdPosterURLs
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
