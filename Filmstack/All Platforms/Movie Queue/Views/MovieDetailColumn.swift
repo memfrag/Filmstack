@@ -150,7 +150,7 @@ struct MovieDetailColumn: View {
     /// Refreshes availability on open when it's never been fetched or is over a
     /// week old.
     private func autoRefreshWatchIfStale(_ movie: Movie) {
-        guard movie.tmdbID != nil else { return }
+        guard movie.tmdbID != nil, !movie.isDemo else { return }
         let weekAgo = Date(timeIntervalSinceNow: -7 * 24 * 60 * 60)
         if let updated = movie.watchProvidersUpdatedAt, updated > weekAgo { return }
         refreshWatchProviders(for: movie)
@@ -267,7 +267,8 @@ struct MovieDetailColumn: View {
     @ViewBuilder
     private func whereToWatchSection(for movie: Movie) -> some View {
         let hasManual = !(movie.streamingLocation ?? "").isEmpty
-        if movie.tmdbID != nil || hasManual || !movie.watchProviders.isEmpty {
+        // Demo movies are made up, so there's nowhere to watch them.
+        if !movie.isDemo, movie.tmdbID != nil || hasManual || !movie.watchProviders.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("WHERE TO WATCH")
@@ -385,9 +386,11 @@ struct MovieDetailColumn: View {
                     Button("Move to Bottom") { MovieActions.moveToBottom(movie, in: context) }
                     Divider()
                 }
-                Button("Open in Letterboxd") { open(letterboxdURL(for: movie)) }
-                Button("Open in IMDb") { open(imdbURL(for: movie)) }
-                Divider()
+                if !movie.isDemo {
+                    Button("Open in Letterboxd") { open(letterboxdURL(for: movie)) }
+                    Button("Open in IMDb") { open(imdbURL(for: movie)) }
+                    Divider()
+                }
                 Button("Delete", role: .destructive) { showingDeleteConfirmation = true }
             } label: {
                 Label("More", systemImage: "ellipsis")
@@ -432,9 +435,11 @@ struct MovieDetailColumn: View {
                     Button("Move to Bottom") { MovieActions.moveToBottom(movie, in: context) }
                 }
                 Divider()
-                Button("Open in Letterboxd") { open(letterboxdURL(for: movie)) }
-                Button("Open in IMDb") { open(imdbURL(for: movie)) }
-                Divider()
+                if !movie.isDemo {
+                    Button("Open in Letterboxd") { open(letterboxdURL(for: movie)) }
+                    Button("Open in IMDb") { open(imdbURL(for: movie)) }
+                    Divider()
+                }
                 Button("Delete", role: .destructive) { showingDeleteConfirmation = true }
             } label: {
                 Label("More", systemImage: "ellipsis")

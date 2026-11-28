@@ -12,15 +12,18 @@ import Testing
 @Suite(.serialized)
 struct DemoModeTests {
 
-    @Test func bundledLibraryLoadsWithoutPersonalData() throws {
+    @Test func bundledLibraryIsInventedWithBundledArt() throws {
         let library = try DemoLibrary.bundled()
         #expect(library.library.count > 30)
         #expect(library.library.contains { $0.statusRawValue == MovieStatus.queued.rawValue })
         #expect(library.library.contains { $0.statusRawValue == MovieStatus.watched.rawValue })
         for record in library.library + library.catalog {
-            #expect(record.tmdbID != nil && record.posterPath != nil, "\(record.title)")
+            #expect(DemoLibrary.isDemoMovie(tmdbID: record.tmdbID), "\(record.title)")
+            #expect(record.imdbID == nil && record.justWatchURLString == nil && record.watchProviders.isEmpty)
             #expect(record.userNotes.isEmpty)
             #expect(record.letterboxdURLString == nil)
+            #expect(TMDBImage.posterURL(path: record.posterPath, size: .detail)?.isFileURL == true, "\(record.title)")
+            #expect(TMDBImage.backdropURL(path: record.backdropPath)?.isFileURL == true, "\(record.title)")
         }
     }
 

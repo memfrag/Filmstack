@@ -24,3 +24,5 @@ build/
 
 # Claude Code
 .claude/settings.local.json
+Scripts/demo-posters/
+Scripts/demo-art/

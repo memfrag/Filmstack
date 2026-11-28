@@ -717,12 +717,14 @@ struct MovieListColumn: View {
             Button("Mark as Watched") { MovieActions.markWatched(movie, in: context) }
         }
 
-        Divider()
-        Button("Open in Letterboxd") {
-            if let url = letterboxdURL(for: movie) { openURL(url) }
-        }
-        Button("Open in IMDb") {
-            if let url = imdbURL(for: movie) { openURL(url) }
+        if !movie.isDemo {
+            Divider()
+            Button("Open in Letterboxd") {
+                if let url = letterboxdURL(for: movie) { openURL(url) }
+            }
+            Button("Open in IMDb") {
+                if let url = imdbURL(for: movie) { openURL(url) }
+            }
         }
 
         Divider()

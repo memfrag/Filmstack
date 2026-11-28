@@ -496,7 +496,7 @@ struct MoviePickerView: View {
     /// Fetches where the settled movie can be watched when that has never been
     /// fetched or is over a week old (as the detail view does). Best-effort.
     private func refreshProvidersIfStale(_ movie: Movie) async {
-        guard let tmdbID = movie.tmdbID else { return }
+        guard let tmdbID = movie.tmdbID, !movie.isDemo else { return }
         let weekAgo = Date(timeIntervalSinceNow: -7 * 24 * 60 * 60)
         if let updated = movie.watchProvidersUpdatedAt, updated > weekAgo { return }
         guard let availability = try? await AppEnvironment.default.movieAPIClient

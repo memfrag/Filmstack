@@ -10,8 +10,8 @@ import SwiftData
 ///
 /// Turning it on adds a bundled sample library (`DemoLibrary.json`) and
 /// answers search, Browse and details from bundled data instead of TMDB
-/// (`DemoMovieAPIClient`). Posters still load from TMDB's public image CDN,
-/// which needs no key. Turning it off removes the sample movies again,
+/// (`DemoMovieAPIClient`). The movies are invented and their posters and
+/// backdrops are bundled, so nothing loads from TMDB. Turning it off removes the sample movies again,
 /// leaving anything the user added themselves.
 nonisolated enum DemoMode {
 

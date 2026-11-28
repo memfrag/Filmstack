@@ -38,6 +38,7 @@ enum TMDBImage {
     /// placeholder.
     static func posterURL(path: String?, size: PosterSize) -> URL? {
         guard let path, !path.isEmpty else { return nil }
+        if let bundled = bundledURL(path: path) { return bundled }
         let normalized = path.hasPrefix("/") ? path : "/\(path)"
         return URL(string: "\(baseURLString)\(size.tmdbPath)\(normalized)")
     }
@@ -45,6 +46,7 @@ enum TMDBImage {
     /// Builds a wide backdrop URL (used for the detail hero image).
     static func backdropURL(path: String?, width: String = "w1280") -> URL? {
         guard let path, !path.isEmpty else { return nil }
+        if let bundled = bundledURL(path: path) { return bundled }
         let normalized = path.hasPrefix("/") ? path : "/\(path)"
         return URL(string: "\(baseURLString)\(width)\(normalized)")
     }
@@ -54,5 +56,13 @@ enum TMDBImage {
         guard let path, !path.isEmpty else { return nil }
         let normalized = path.hasPrefix("/") ? path : "/\(path)"
         return URL(string: "\(baseURLString)\(width)\(normalized)")
+    }
+
+    /// Demo-mode art ships in the app: paths like "/demo-<name>-poster.jpg"
+    /// point at bundled files rather than TMDB.
+    private static func bundledURL(path: String) -> URL? {
+        let name = path.hasPrefix("/") ? String(path.dropFirst()) : path
+        guard name.hasPrefix("demo-") else { return nil }
+        return Bundle.main.url(forResource: name, withExtension: nil)
     }
 }
