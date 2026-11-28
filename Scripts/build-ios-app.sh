@@ -61,12 +61,15 @@ display_colors() {
 
 display_usage() {
     cat <<EOF
-Usage: $0 [--build-only] <flavor>
+Usage: $0 [--build-only] [--build-number <n>] <flavor>
 
 Options:
   -p, --plain           Plain text only, no fancy terminal colors.
   -b, --build-only      Build app, but don't upload to TestFlight.
-  
+  -n, --build-number    Build number to use instead of the default, the
+                        number of commits on HEAD. App Store Connect needs a
+                        new, higher number for every upload of a version.
+
 Inputs:
   <flavor>              Build flavor to use. One of:
                           - release 
@@ -79,6 +82,7 @@ EOF
 ##############################################################################
 
 BUILD_ONLY=
+BUILD_NUMBER=
 FLAVOR=
 
 create_colors
@@ -96,6 +100,14 @@ while (( "$#" )); do
         -b | --build-only) # Build but don't upload to TestFlight
             shift
             BUILD_ONLY=1
+            ;;
+        -n | --build-number)
+            if [ -z "${2:-}" ]; then
+                display_usage
+                exit 1
+            fi
+            BUILD_NUMBER=$2
+            shift 2
             ;;
         release)
             FLAVOR=$1
@@ -138,6 +150,38 @@ case $FLAVOR in
 esac
 
 ##############################################################################
+## Version and build number
+##############################################################################
+
+GIT=`sh /etc/profile; which git`
+
+# The build number is the number of commits on HEAD, so it goes up with every
+# commit without editing (and committing) the project file. It's passed to
+# xcodebuild as CURRENT_PROJECT_VERSION, which leaves the value in the project
+# file to the macOS release script.
+if [ -z "$BUILD_NUMBER" ]; then
+    BUILD_NUMBER=`"$GIT" rev-list --count HEAD`
+fi
+case $BUILD_NUMBER in
+    '' | *[!0-9]*)
+        echo "${RED}Build number must be a whole number, got '${BUILD_NUMBER}'.${NORMAL}"
+        exit 1
+        ;;
+esac
+
+SEMANTIC_VERSION=`grep -m 1 'MARKETING_VERSION = ' "${APP_NAME}.xcodeproj/project.pbxproj" | sed -E 's/.*MARKETING_VERSION = ([^;]+);.*/\1/'`
+BUILD_TAG="builds/v${SEMANTIC_VERSION}+${BUILD_NUMBER}"
+
+if [ -n "`"$GIT" status --porcelain`" ]; then
+    echo "${YELLOW}Warning: there are uncommitted changes. They will be in the build, but not in the commit it's tagged with.${NORMAL}"
+fi
+
+if [ "$BUILD_ONLY" != "1" ] && "$GIT" rev-parse -q --verify "refs/tags/${BUILD_TAG}" >/dev/null; then
+    echo "${RED}${BUILD_TAG} was already uploaded. Commit something, or pass a higher --build-number.${NORMAL}"
+    exit 1
+fi
+
+##############################################################################
 ## Intro text
 ##############################################################################
 
@@ -146,6 +190,7 @@ if [ "$BUILD_ONLY" = "1" ]; then
 else
     echo "${BLUE}Starting ${BOLD}${FLAVORFG}${FLAVORBG} $FLAVOR ${NORMAL}${BLUE} build${NORMAL} ${BLUE}for upload to TestFlight${NORMAL}"
 fi
+echo "${BLUE}Version ${BOLD}${SEMANTIC_VERSION}${NORMAL}${BLUE}, build ${BOLD}${BUILD_NUMBER}${NORMAL}"
 
 ##############################################################################
 ## Set up directories and paths
@@ -181,7 +226,8 @@ xcrun xcodebuild clean archive \
     -configuration "$CONFIG" \
     -archivePath "$ARCHIVE_PATH" \
     -allowProvisioningUpdates \
-    -disableAutomaticPackageResolution
+    -disableAutomaticPackageResolution \
+    CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
 ##############################################################################
 ## End execution of script here if build only.
@@ -244,16 +290,6 @@ rm -rf "$ARCHIVE_PATH"
 ## Tag commit with build number.
 ##############################################################################
 
-# Figure out where ContentDelivery.log file is located.
-DISTRO_LOGS=`cat "$EXPORT_LOG" | grep "Created bundle at path" | sed -E 's/.+Created bundle at path "(.+)"./\1/'`
-DELIVERY_LOG="${DISTRO_LOGS}/ContentDelivery.log"
-
-# Extract version and build number from ContentDelivery.log
-SEMANTIC_VERSION=`grep "Short version string: " "$DELIVERY_LOG" | sed -E 's/Short version string: ([0-9\.]+)/\1/'`
-BUILD_NUMBER=`grep "Version string: " "$DELIVERY_LOG" | sed -E 's/ +Version string: ([0-9]+)/\1/'`
-BUILD_TAG="builds/v${SEMANTIC_VERSION}+${BUILD_NUMBER}"
-
-GIT=`sh /etc/profile; which git`
 COMMIT_HASH=`"$GIT" rev-parse --short HEAD`
 
 "${GIT}" tag ${BUILD_TAG}
