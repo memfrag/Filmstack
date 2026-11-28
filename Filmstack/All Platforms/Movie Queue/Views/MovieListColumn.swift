@@ -28,6 +28,10 @@ struct MovieListColumn: View {
     /// when the list sits beside the detail and the two should read as one
     /// background.
     private let usesFlatBackground: Bool
+    /// Filter on the title line rather than in the navigation bar, for small
+    /// screens (the folded Duo) where the bar runs out of room and hides it
+    /// behind "…".
+    private let showsFilterOnTitleLine: Bool
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
@@ -70,9 +74,11 @@ struct MovieListColumn: View {
 
     init(section: MainRouting.Selectable, selection: Binding<Movie?>,
          onFirstMovieChange: ((Movie?) -> Void)? = nil,
-         usesFlatBackground: Bool = false) {
+         usesFlatBackground: Bool = false,
+         showsFilterOnTitleLine: Bool = false) {
         self.section = section
         self.usesFlatBackground = usesFlatBackground
+        self.showsFilterOnTitleLine = showsFilterOnTitleLine
         self._selection = selection
         self.onFirstMovieChange = onFirstMovieChange
         _viewModeRaw = AppStorage(wrappedValue: LibraryViewMode.list.rawValue,
@@ -279,6 +285,9 @@ struct MovieListColumn: View {
                     .contentTransition(.numericText(value: Double(filteredMovies.count)))
                     .animation(.smooth(duration: 0.25), value: filteredMovies.count)
                 Spacer()
+                if hasFilters && showsFilterOnTitleLine {
+                    titleLineFilterButton
+                }
             }
             if showingSearch {
                 searchField
@@ -288,6 +297,36 @@ struct MovieListColumn: View {
         .padding(.horizontal, 22)
         .padding(.top, 16)
         .padding(.bottom, 12)
+    }
+
+    /// Filter on the title line, right-aligned and plain (no glass), for
+    /// when the navigation bar is too cramped. In the accent colour while a
+    /// filter is on.
+    private var titleLineFilterButton: some View {
+        Button {
+            showingFilterPopover = true
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.title2)
+                .foregroundStyle(filter.isActive ? Palette.accentBright : Palette.textSecondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Filter")
+        // Opens downward, over the list: there's no room above the title line.
+        .popover(isPresented: $showingFilterPopover, arrowEdge: .top) {
+            filterPopover
+        }
+    }
+
+    private var filterPopover: some View {
+        FilterPopover(
+            filter: $filter,
+            genres: availableGenres,
+            sources: availableSources,
+            locations: availableLocations,
+            moods: availableMoods
+        )
     }
 
     /// Lives in the header rather than the navigation bar: as a `.searchable`
@@ -837,8 +876,9 @@ struct MovieListColumn: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        // Leading: how the section is shown, then search and filter. The same
-        // menu everywhere; Calendar is offered where the section has one.
+        // Leading: how the section is shown, then search and filter (on the
+        // title line where the bar is cramped). The same menu everywhere;
+        // Calendar is offered where the section has one.
         ToolbarItem(placement: leadingPlacement) {
             Menu {
                 Picker("View", selection: sectionLayout) {
@@ -863,7 +903,7 @@ struct MovieListColumn: View {
                       : "magnifyingglass")
             }
         }
-        if hasFilters {
+        if hasFilters && !showsFilterOnTitleLine {
             ToolbarItem(placement: leadingPlacement) {
                 Button {
                     showingFilterPopover = true
@@ -873,13 +913,7 @@ struct MovieListColumn: View {
                         .foregroundStyle(filter.isActive ? Palette.accentBright : Palette.textPrimary)
                 }
                 .popover(isPresented: $showingFilterPopover, arrowEdge: .bottom) {
-                    FilterPopover(
-                        filter: $filter,
-                        genres: availableGenres,
-                        sources: availableSources,
-                        locations: availableLocations,
-                        moods: availableMoods
-                    )
+                    filterPopover
                 }
             }
         }

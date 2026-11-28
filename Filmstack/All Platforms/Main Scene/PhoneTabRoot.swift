@@ -229,6 +229,10 @@ private struct MovieSectionStack: View {
 
     private var isLandscape: Bool { size.width > size.height }
 
+    /// The folded Duo's outer screen, either way up: too small for the whole
+    /// navigation bar. Below any iPhone's long side, above the folded Duo's.
+    private var isSmallScreen: Bool { size != .zero && max(size.width, size.height) < 700 }
+
     var body: some View {
         Group {
             if horizontalSizeClass == .regular && isLandscape {
@@ -273,7 +277,11 @@ private struct MovieSectionStack: View {
 
     private var stackView: some View {
         NavigationStack {
-            MovieListColumn(section: section, selection: $selectedMovie)
+            MovieListColumn(
+                section: section,
+                selection: $selectedMovie,
+                showsFilterOnTitleLine: isSmallScreen
+            )
                 .navigationDestination(item: $selectedMovie) { movie in
                     MovieDetailColumn(selection: $selectedMovie)
                         .navigationTitle("" /*movie.title*/)
