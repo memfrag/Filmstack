@@ -25,7 +25,9 @@ struct MoviePickerView: View {
 
     @State private var scroll: ScrollPosition
     @State private var offset: CGFloat
-    private let initialIndex: Int
+    /// The movie the picker opened on. State, so a parent re-render (which
+    /// re-runs init and rolls a new random start) can't move it mid-intro.
+    @State private var initialIndex: Int
     @State private var flippedID: PersistentIdentifier?
     @State private var intro: CGFloat = 0
     @State private var chromeVisible = false
@@ -53,7 +55,7 @@ struct MoviePickerView: View {
         self.onOpenDetails = onOpenDetails
         // Open on a random movie, so the picker doesn't always suggest the same one.
         let start = movies.indices.randomElement() ?? 0
-        self.initialIndex = start
+        _initialIndex = State(initialValue: start)
         _offset = State(initialValue: CGFloat(start))
         if movies.indices.contains(start) {
             _scroll = State(initialValue: ScrollPosition(id: movies[start].persistentModelID, anchor: .center))
