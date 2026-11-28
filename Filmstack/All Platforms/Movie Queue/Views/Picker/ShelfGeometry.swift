@@ -22,7 +22,7 @@ struct ShelfGeometry {
     // MARK: Case dimensions
 
     var caseSize: CGSize {
-        let height = min(size.height * 0.5, size.width * 0.58 * 190 / 135)
+        let height = min(size.height * (isWide ? 0.6 : 0.5), size.width * 0.58 * 190 / 135)
         return CGSize(width: height * 135 / 190, height: height)
     }
 
@@ -38,7 +38,12 @@ struct ShelfGeometry {
     /// How far the eye sits above the scene. The camera is raised rather than
     /// tilted (a shift lens), so vertical edges stay perfectly vertical while
     /// the tops of the cases stay visible and distant cases still rise.
-    var eyeHeight: CGFloat { eyeDistance * tan(14 * .pi / 180) }
+    var eyeHeight: CGFloat { eyeDistance * tan((isWide ? 10 : 14) * .pi / 180) }
+
+    /// A landscape view with room to spare sideways (the unfolded iPhone
+    /// Duo, iPad, Mac): the line runs at a shallower angle, more across the
+    /// screen than up it.
+    var isWide: Bool { size.width > size.height * 1.3 }
 
     // MARK: Line (resting crate)
 
@@ -48,7 +53,7 @@ struct ShelfGeometry {
     /// Unit-ish direction the line recedes in (opposite the covers' normal,
     /// plus a little rise).
     var lineDirection: SIMD3<Double> {
-        SIMD3(-Double(sin(lineAngle)), -0.2, -Double(cos(lineAngle)))
+        SIMD3(-Double(sin(lineAngle)), isWide ? -0.1 : -0.2, -Double(cos(lineAngle)))
     }
 
     /// Distance between neighbouring cases along the line.
@@ -176,8 +181,6 @@ struct ShelfGeometry {
         // Fade cases out well before any part of them reaches the eye plane,
         // where the projection would flip them over to the other side.
         var opacity: CGFloat = 1 - smoothstep(eyeDistance * 0.4, eyeDistance * 0.55, depth)
-        // Fade the far end of the line.
-        opacity *= 1 - smoothstep(16, 24, u)
         opacity = max(opacity, turn)
 
         return Pose(
@@ -285,12 +288,15 @@ struct ShelfGeometry {
         return project(transform(SIMD3(Double(fs.width / 2), Double(fs.height / 2), 0), m))
     }
 
-    /// Screen-space bounding box of a case's front face.
-    func screenFrame(pose: Pose) -> CGRect {
-        let m = faceToWorld(.front, pose: pose)
-        let fs = faceSize(.front)
-        let corners = [(0.0, 0.0), (Double(fs.width), 0.0), (0.0, Double(fs.height)), (Double(fs.width), Double(fs.height))]
-            .map { project(transform(SIMD3($0.0, $0.1, 0), m)) }
+    /// Screen-space bounding box of the given faces of a case (the front
+    /// cover by default).
+    func screenFrame(pose: Pose, faces: [Face] = [.front]) -> CGRect {
+        let corners = faces.flatMap { face in
+            let m = faceToWorld(face, pose: pose)
+            let fs = faceSize(face)
+            return [(0.0, 0.0), (Double(fs.width), 0.0), (0.0, Double(fs.height)), (Double(fs.width), Double(fs.height))]
+                .map { project(transform(SIMD3($0.0, $0.1, 0), m)) }
+        }
         let xs = corners.map(\.x), ys = corners.map(\.y)
         return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }

@@ -7,8 +7,8 @@ import AppRouting
 
 /// Top-level platform + size-class dispatcher.
 ///
-/// - iPhone (always) and iPad in compact horizontal size class get a `TabView`
-///   via `PhoneTabRoot`.
+/// - iPhone (always, including the unfolded iPhone Duo) and iPad in compact
+///   horizontal size class get a `TabView` via `PhoneTabRoot`.
 /// - iPad in regular width, Mac, and visionOS get a `NavigationSplitView` via
 ///   `SplitRoot`.
 /// - The selected section is owned by the shared `Router<MainRouting>`, and
@@ -37,7 +37,9 @@ struct RootView: View {
 
     @ViewBuilder private var root: some View {
         #if os(iOS)
-        if horizontalSizeClass == .compact {
+        // iPhones keep their tab bar in every width; on the unfolded iPhone
+        // Duo each tab shows its list and detail side by side.
+        if horizontalSizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone {
             PhoneTabRoot(selections: $selections)
         } else {
             SplitRoot(selections: $selections)

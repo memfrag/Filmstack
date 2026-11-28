@@ -171,12 +171,14 @@ struct AddMovieSheet: View {
         ContentUnavailableView {
             Label("TMDB Key Required", systemImage: "key.horizontal")
         } description: {
-            Text("Movie search requires a TMDB API key. Add one in Settings, or add a movie manually.")
+            Text("Movie search requires a TMDB API key. Add one in Settings, add a movie manually, "
+                 + "or try demo mode with sample movies.")
         } actions: {
             #if os(macOS)
             SettingsLink { Text("Open Settings") }
             #endif
             Button("Add Manually") { showingManualAdd = true }
+            DemoModeButton { model.refreshTokenState() }
         }
     }
 

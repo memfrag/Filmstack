@@ -11,6 +11,7 @@ struct TMDBKeySettings: View {
 
     @State private var model: TMDBKeySettingsModel
     @Environment(AppSettings.self) private var appSettings
+    @AppStorage(DemoMode.activeKey) private var demoModeActive = false
 
     private let tokenURL = URL(string: "https://www.themoviedb.org/settings/api")!
 
@@ -80,6 +81,19 @@ struct TMDBKeySettings: View {
                     model.deleteToken()
                 }
                 .disabled(!model.isConfigured || model.isBusy)
+            }
+            .filmSettingsRows()
+
+            Section {
+                DemoModeButton(leaves: demoModeActive)
+            } header: {
+                Text("Demo Mode")
+            } footer: {
+                Text(demoModeActive
+                     ? "Search and Browse use built-in sample data. Leaving demo mode removes the sample movies "
+                        + "and keeps anything you added yourself."
+                     : "Try Filmstack without a TMDB key: adds a sample library, and search and Browse use "
+                        + "built-in sample data.")
             }
             .filmSettingsRows()
 

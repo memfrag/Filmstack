@@ -122,37 +122,17 @@ struct MoviePickerView: View {
     private var isSettled: Bool { introDone }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            titleBlock
-                .opacity(chromeVisible ? 1 : 0)
-            DVDShelf(
-                movies: movies,
-                position: position,
-                scroll: $scroll,
-                scrollOffset: $offset,
-                offset: displayOffset,
-                flippedID: flippedID,
-                intro: intro,
-                pullIndex: pullIndex,
-                isInteractive: isSettled,
-                onPhaseChange: { scrollPhase = $0 },
-                onTapCase: tapCase,
-                onTapFlipped: { setFlipped(nil) },
-                onOpenDetails: openDetails
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Out of focus while Smart Pick thinks; it sharpens again as the
-            // shelf slides to the pick.
-            .blur(radius: isSmartPicking ? 10 : 0)
-            .opacity(isSmartPicking ? 0.7 : 1)
-            .allowsHitTesting(!isSmartPicking)
-            .animation(.smooth(duration: 0.45), value: isSmartPicking)
-            bottomBar
-                .opacity(chromeVisible ? 1 : 0)
-                .offset(y: chromeVisible ? 0 : 20)
+        // The backdrop is its own full-screen layer rather than a background
+        // of the content: as a background it stopped at the content's safe
+        // area on the right, leaving the folded iPhone Duo's side bar black.
+        // It's drawn in an overlay of a clear, screen-sized layer, so the
+        // oversized (scaled-to-fill) poster can't widen the layout.
+        ZStack {
+            Color.clear
+                .overlay { background }
+                .ignoresSafeArea()
+            content
         }
-        .background { background }
         .preferredColorScheme(.dark)
         .focusable()
         .focusEffectDisabled()
@@ -164,6 +144,18 @@ struct MoviePickerView: View {
         .onKeyPress(.escape) {
             dismiss()
             return .handled
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            topBar
+            titleBlock
+                .opacity(chromeVisible ? 1 : 0)
+            shelf
+            bottomBar
+                .opacity(chromeVisible ? 1 : 0)
+                .offset(y: chromeVisible ? 0 : 20)
         }
         .onChange(of: isMoving) { settleBackground() }
         .task(id: backgroundMovie?.persistentModelID) {
@@ -221,6 +213,31 @@ struct MoviePickerView: View {
         }
     }
 
+    private var shelf: some View {
+        DVDShelf(
+            movies: movies,
+            position: position,
+            scroll: $scroll,
+            scrollOffset: $offset,
+            offset: displayOffset,
+            flippedID: flippedID,
+            intro: intro,
+            pullIndex: pullIndex,
+            isInteractive: isSettled,
+            onPhaseChange: { scrollPhase = $0 },
+            onTapCase: tapCase,
+            onTapFlipped: { setFlipped(nil) },
+            onOpenDetails: openDetails
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Out of focus while Smart Pick thinks; it sharpens again as the
+        // shelf slides to the pick.
+        .blur(radius: isSmartPicking ? 10 : 0)
+        .opacity(isSmartPicking ? 0.7 : 1)
+        .allowsHitTesting(!isSmartPicking)
+        .animation(.smooth(duration: 0.45), value: isSmartPicking)
+    }
+
     // MARK: - Chrome
 
     private var topBar: some View {
@@ -247,6 +264,9 @@ struct MoviePickerView: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
+        // The shelf's far end runs up past its frame on wide screens; keep
+        // the close and confirm buttons drawn over it.
+        .zIndex(1)
     }
 
     /// The shelf is moving after the intro (scroll, arrow keys or
@@ -267,34 +287,8 @@ struct MoviePickerView: View {
                     Text(subtitle(for: movie))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white.opacity(0.75))
-                    if isSmartPicking {
-                        // Where the pick's reason will appear, so it's clear
-                        // what's happening and what it's looking for.
-                        HStack(spacing: 6) {
-                            Image(systemName: "sparkles")
-                                .symbolEffect(.variableColor.iterative.reversing, isActive: true)
-                            Text("Finding “\(smartPickQuery)”…")
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                        .font(.footnote.weight(.medium))
-                        // White like the subtitle: an accent colour clashes
-                        // with some posters' backgrounds.
-                        .foregroundStyle(.white.opacity(0.9))
+                    statusRow(for: movie)
                         .padding(.top, 4)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("Smart Pick is finding \(smartPickQuery)")
-                    } else if let reason = smartPickReason, reason.id == movie.persistentModelID {
-                        Label(reason.text, systemImage: "sparkles")
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.9))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .padding(.top, 4)
-                    } else {
-                        ProviderIconRow(providers: movie.watchProviders)
-                            .padding(.top, 4)
-                    }
                 }
                 .id(movie.persistentModelID)
                 .transition(MotionBlurTransition(direction: titleDirection))
@@ -307,12 +301,37 @@ struct MoviePickerView: View {
         .padding(.horizontal, 24)
         .padding(.top, 14)
         .animation(.smooth(duration: 0.45), value: backgroundMovie?.persistentModelID)
-        // Smear the title as soon as the shelf starts moving; it sharpens again
-        // when the shelf settles (swapping to the new movie if focus changed).
-        .scaleEffect(x: headerInMotion ? 1.12 : 1, y: 1)
-        .blur(radius: headerInMotion ? 7 : 0)
-        .opacity(headerInMotion ? 0.55 : 1)
-        .animation(.smooth(duration: headerInMotion ? 0.18 : 0.35), value: headerInMotion)
+        .modifier(MotionSmear(isActive: headerInMotion))
+    }
+
+    /// Under the title: what Smart Pick is looking for while it thinks, then
+    /// why it chose the movie; otherwise where to watch it.
+    @ViewBuilder private func statusRow(for movie: Movie) -> some View {
+        if isSmartPicking {
+            // Where the pick's reason will appear, so it's clear what's
+            // happening and what it's looking for.
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles")
+                    .symbolEffect(.variableColor.iterative.reversing, isActive: true)
+                Text("Finding “\(smartPickQuery)”…")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .font(.footnote.weight(.medium))
+            // White like the subtitle: an accent colour clashes with some
+            // posters' backgrounds.
+            .foregroundStyle(.white.opacity(0.9))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Smart Pick is finding \(smartPickQuery)")
+        } else if let reason = smartPickReason, reason.id == movie.persistentModelID {
+            Label(reason.text, systemImage: "sparkles")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.white.opacity(0.9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        } else {
+            ProviderIconRow(providers: movie.watchProviders)
+        }
     }
 
     private func subtitle(for movie: Movie) -> String {
@@ -581,5 +600,20 @@ private struct MotionBlurTransition: Transition {
             .blur(radius: 9 * t)
             .offset(x: -phase.value * direction * 70)
             .opacity(1 - t)
+    }
+}
+
+/// Smears the header as soon as the shelf starts moving; it sharpens again
+/// when the shelf settles (swapping to the new movie if the focus changed).
+private struct MotionSmear: ViewModifier {
+
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(x: isActive ? 1.12 : 1, y: 1)
+            .blur(radius: isActive ? 7 : 0)
+            .opacity(isActive ? 0.55 : 1)
+            .animation(.smooth(duration: isActive ? 0.18 : 0.35), value: isActive)
     }
 }

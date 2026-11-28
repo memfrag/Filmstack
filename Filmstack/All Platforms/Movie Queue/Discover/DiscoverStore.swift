@@ -55,6 +55,14 @@ final class DiscoverStore {
         }
     }
 
+    /// Drops every list and the disk cache, for when the data source changes
+    /// (entering or leaving demo mode).
+    func reset() {
+        phases = [:]
+        fetchedDay = [:]
+        if let url = cacheURL { try? FileManager.default.removeItem(at: url) }
+    }
+
     // MARK: - Persistence
 
     private struct DiskEntry: Codable {

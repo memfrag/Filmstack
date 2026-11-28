@@ -9,7 +9,8 @@ import SwiftData
 import AppDesign
 import AppRouting
 
-/// `TabView`-based root used on iPhone and on iPad in compact horizontal size class.
+/// `TabView`-based root used on iPhone (folded or unfolded iPhone Duo too) and
+/// on iPad in compact horizontal size class.
 ///
 /// The library sections are the bottom tabs; Discover and Miscellaneous live under
 /// a single "Browse" tab as a sectioned list (iOS doesn't section the More tab).
@@ -209,21 +210,57 @@ private struct LetterboxdContent: View {
     }
 }
 
-/// A library section wrapped in a navigation stack, pushing detail on selection.
+/// A library section in its tab. In compact width (iPhone, folded iPhone
+/// Duo) the list pushes the detail. In regular width (the unfolded iPhone
+/// Duo) the list and the detail sit side by side, keeping the tab bar rather
+/// than switching to a sidebar.
 private struct MovieSectionStack: View {
 
     let section: MainRouting.Selectable
     @Binding var selectedMovie: Movie?
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// Fills the detail column until a movie is picked.
+    @State private var firstMovie: Movie?
+
     var body: some View {
-        NavigationStack {
-            MovieListColumn(section: section, selection: $selectedMovie, presentsPickerFullScreen: true)
-                .navigationDestination(item: $selectedMovie) { movie in
-                    MovieDetailColumn(selection: $selectedMovie)
-                        .navigationTitle("" /*movie.title*/)
-                        .navigationBarTitleDisplayMode(.inline)
-                }
+        if horizontalSizeClass == .regular {
+            NavigationSplitView(columnVisibility: $columnVisibility) {
+                MovieListColumn(
+                    section: section,
+                    selection: $selectedMovie,
+                    onFirstMovieChange: { firstMovie = $0 }
+                )
+                .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 440)
+                .toolbar(removing: .sidebarToggle)
+            } detail: {
+                MovieDetailColumn(selection: detailSelection)
+                    .ignoresSafeArea(edges: .top)
+            }
+            .navigationSplitViewStyle(.balanced)
+            .onChange(of: columnVisibility) { _, visibility in
+                if visibility != .all { columnVisibility = .all }
+            }
+        } else {
+            NavigationStack {
+                MovieListColumn(section: section, selection: $selectedMovie)
+                    .navigationDestination(item: $selectedMovie) { movie in
+                        MovieDetailColumn(selection: $selectedMovie)
+                            .navigationTitle("" /*movie.title*/)
+                            .navigationBarTitleDisplayMode(.inline)
+                    }
+            }
         }
+    }
+
+    /// The picked movie, else the first in the list. The first movie isn't a
+    /// selection, so folding doesn't push it.
+    private var detailSelection: Binding<Movie?> {
+        Binding(
+            get: { selectedMovie ?? firstMovie },
+            set: { selectedMovie = $0 }
+        )
     }
 }
 

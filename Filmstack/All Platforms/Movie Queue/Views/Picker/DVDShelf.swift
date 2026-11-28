@@ -96,7 +96,7 @@ struct DVDShelf: View {
                 return focused
             }
         }
-        let candidates = visibleRange.filter { $0 != focused }
+        let candidates = visibleRange(geometry: geometry).filter { $0 != focused }
         return candidates.min { lhs, rhs in
             distance(location, geometry.screenCenter(pose: geometry.pose(u: u(lhs), intro: intro, flip: 0, pullOut: 0)))
                 < distance(location, geometry.screenCenter(pose: geometry.pose(u: u(rhs), intro: intro, flip: 0, pullOut: 0)))
@@ -115,15 +115,34 @@ struct DVDShelf: View {
 
     // MARK: - Rendering
 
-    /// Indices worth rendering around the current position.
-    private var visibleRange: [Int] {
+    /// Indices worth rendering around the current position: every case with
+    /// any part on screen, so the line runs off the edges in both directions
+    /// and a case is only dropped once it has left the screen.
+    private func visibleRange(geometry: ShelfGeometry) -> [Int] {
         guard !movies.isEmpty else { return [] }
-        let center = Int(offset.rounded())
-        // Later movies recede into the crate; earlier ones come forward.
-        let lower = max(0, center - (intro < 1 ? 30 : 9))
-        let upper = min(movies.count - 1, center + 24)
-        guard lower <= upper else { return [] }
-        return Array(lower...upper)
+        let last = movies.count - 1
+        let center = min(max(Int(offset.rounded()), 0), last)
+        // The opening stream sweeps in from beyond the screen; draw a fixed
+        // stretch of it rather than testing poses that are still moving.
+        guard intro >= 1 else {
+            return Array(max(0, center - 30)...min(last, center + 32))
+        }
+        // The shelf is a band across the screen; cases reach above and below
+        // it into the title and button areas, and the spine sticks out a
+        // little past the cover.
+        let screen = CGRect(origin: .zero, size: geometry.size)
+            .insetBy(dx: -geometry.thickness * 2, dy: -geometry.size.height)
+        func isOnScreen(_ index: Int) -> Bool {
+            let pose = geometry.pose(u: u(index), intro: intro, flip: 0, pullOut: 0)
+            return pose.opacity > 0 && screen.intersects(geometry.screenFrame(pose: pose, faces: ShelfGeometry.Face.allCases))
+        }
+        let limit = 80
+        var lower = center
+        while lower > 0, center - lower < limit, isOnScreen(lower - 1) { lower -= 1 }
+        var upper = center
+        while upper < last, upper - center < limit, isOnScreen(upper + 1) { upper += 1 }
+        // A little extra on each side, so a case only goes once it is well off screen.
+        return Array(max(0, lower - 2)...min(last, upper + 2))
     }
 
     private func casesLayer(geometry: ShelfGeometry) -> some View {
@@ -136,7 +155,7 @@ struct DVDShelf: View {
                     .onTapGesture(perform: onTapFlipped)
             }
 
-            ForEach(visibleRange, id: \.self) { index in
+            ForEach(visibleRange(geometry: geometry), id: \.self) { index in
                 let movie = movies[index]
                 let isFlipped = movie.persistentModelID == flippedID
                 ProjectedCase(

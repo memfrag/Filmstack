@@ -21,9 +21,6 @@ struct MovieListColumn: View {
 
     let section: MainRouting.Selectable
     @Binding var selection: Movie?
-    /// Whether the movie picker covers the whole screen (the tab layout)
-    /// rather than opening as a sheet (the split layout).
-    private let presentsPickerFullScreen: Bool
     /// Told the first movie shown, whenever it changes, so the split layout
     /// can show it when nothing is selected.
     private let onFirstMovieChange: ((Movie?) -> Void)?
@@ -35,6 +32,7 @@ struct MovieListColumn: View {
 
     @State private var searchText = ""
     @State private var showingAddSheet = false
+    @AppStorage(DemoMode.activeKey) private var demoModeActive = false
     @State private var filter = LibraryFilter()
     @State private var showingFilterPopover = false
     @State private var showingSearch = false
@@ -67,10 +65,9 @@ struct MovieListColumn: View {
     private var hasCalendar: Bool { section == .upcoming || section == .watched }
 
     init(section: MainRouting.Selectable, selection: Binding<Movie?>,
-         presentsPickerFullScreen: Bool = false, onFirstMovieChange: ((Movie?) -> Void)? = nil) {
+         onFirstMovieChange: ((Movie?) -> Void)? = nil) {
         self.section = section
         self._selection = selection
-        self.presentsPickerFullScreen = presentsPickerFullScreen
         self.onFirstMovieChange = onFirstMovieChange
         _viewModeRaw = AppStorage(wrappedValue: LibraryViewMode.list.rawValue,
                                   "filmstack.libraryViewMode.\(Self.storageName(for: section))")
@@ -194,12 +191,10 @@ struct MovieListColumn: View {
             AddMovieSheet(defaultStatus: section.defaultAddStatus ?? .queued)
         }
         #if os(iOS)
-        .fullScreenCover(isPresented: presentsPickerFullScreen ? $showingPicker : .constant(false)) {
+        // Full screen in every layout, including the unfolded iPhone Duo and
+        // iPad, so the shelf gets the whole display.
+        .fullScreenCover(isPresented: $showingPicker) {
             moviePicker
-        }
-        .sheet(isPresented: presentsPickerFullScreen ? .constant(false) : $showingPicker) {
-            moviePicker
-                .presentationSizing(.page)
         }
         #else
         .sheet(isPresented: $showingPicker) {
@@ -740,6 +735,11 @@ struct MovieListColumn: View {
             } actions: {
                 if section.defaultAddStatus != nil {
                     Button("Add Movie") { showingAddSheet = true }
+                }
+                // Lets someone without a TMDB key (such as App Review) see
+                // the app with a library in it.
+                if section == .queue, !demoModeActive, !AppEnvironment.default.apiKeyStore.hasTMDBToken {
+                    DemoModeButton()
                 }
             }
         }

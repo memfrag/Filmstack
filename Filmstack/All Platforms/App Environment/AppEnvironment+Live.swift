@@ -22,7 +22,8 @@ extension AppEnvironment {
             metaRouter: MetaRouter(tree: appRoutingTree),
             appSettings: AppSettings(),
             apiKeyStore: apiKeyStore,
-            movieAPIClient: TMDBClient(keyStore: apiKeyStore),
+            // TMDB, or the bundled sample data while demo mode is on.
+            movieAPIClient: DemoAwareMovieAPIClient(live: TMDBClient(keyStore: apiKeyStore)),
             authService: AuthService.mock(),
             engineeringMode: EngineeringMode.shared
         )

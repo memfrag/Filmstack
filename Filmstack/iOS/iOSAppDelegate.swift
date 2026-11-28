@@ -14,15 +14,11 @@ class iOSAppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         return true
     }
-    
-    /// Supported device orientations depending on device.
-    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            return .portrait
-        } else {
-            return [.portrait, .landscape]
-        }
-    }
+
+    // Supported orientations come from the Info.plist keys
+    // (UISupportedInterfaceOrientations and its ~ipad variant). An override
+    // here locked every iPhone, including the iPhone Duo's inner screen, to
+    // portrait.
 }
 
 #endif

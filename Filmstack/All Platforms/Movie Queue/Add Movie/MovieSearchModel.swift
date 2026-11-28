@@ -34,10 +34,16 @@ final class MovieSearchModel {
     ) {
         self.client = client
         self.keyStore = keyStore
-        self.phase = keyStore.hasTMDBToken ? .idle : .noToken
+        self.phase = (keyStore.hasTMDBToken || DemoMode.isActive) ? .idle : .noToken
     }
 
-    var hasToken: Bool { keyStore.hasTMDBToken }
+    /// A TMDB key is set up, or demo mode answers searches instead.
+    var hasToken: Bool { keyStore.hasTMDBToken || DemoMode.isActive }
+
+    /// Leaves the no-key state once a key or demo mode becomes available.
+    func refreshTokenState() {
+        if hasToken, phase == .noToken { phase = .idle }
+    }
 
     /// Minimum characters before a search is issued (per spec).
     static let minimumQueryLength = 2
