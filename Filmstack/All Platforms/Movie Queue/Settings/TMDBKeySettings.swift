@@ -81,6 +81,8 @@ struct TMDBKeySettings: View {
                     model.deleteToken()
                 }
                 .disabled(!model.isConfigured || model.isBusy)
+            } footer: {
+                Text("The key syncs to your other devices with iCloud Keychain. Deleting it removes it from all of them.")
             }
             .filmSettingsRows()
 

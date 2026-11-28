@@ -47,6 +47,14 @@ struct WelcomeView: View {
         .onChange(of: model.isConfigured) { _, configured in
             if configured { onFinish() }
         }
+        .task {
+            // On a new device the key can arrive from iCloud Keychain a little
+            // after launch; close the welcome once it does.
+            while !Task.isCancelled, !model.isConfigured {
+                try? await Task.sleep(for: .seconds(2))
+                model.refreshStatus()
+            }
+        }
     }
 
     // MARK: - Parts
@@ -146,9 +154,13 @@ struct WelcomeView: View {
                     Link(destination: tokenURL) {
                         Text("Don't have one? Get a free token from TMDB")
                             .font(.footnote)
-                            .foregroundStyle(Palette.accentBright)
+                            .foregroundStyle(Palette.textSecondary)
                     }
                 }
+                Text("Your key syncs to your other devices with iCloud Keychain.")
+                    .font(.caption)
+                    .foregroundStyle(Palette.textSecondary)
+                    .multilineTextAlignment(.center)
             }
 
             orDivider
