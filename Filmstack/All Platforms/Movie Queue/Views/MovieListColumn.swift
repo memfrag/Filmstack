@@ -24,6 +24,10 @@ struct MovieListColumn: View {
     /// Told the first movie shown, whenever it changes, so the split layout
     /// can show it when nothing is selected.
     private let onFirstMovieChange: ((Movie?) -> Void)?
+    /// The detail's flat base colour instead of the window gradient, for
+    /// when the list sits beside the detail and the two should read as one
+    /// background.
+    private let usesFlatBackground: Bool
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
@@ -65,8 +69,10 @@ struct MovieListColumn: View {
     private var hasCalendar: Bool { section == .upcoming || section == .watched }
 
     init(section: MainRouting.Selectable, selection: Binding<Movie?>,
-         onFirstMovieChange: ((Movie?) -> Void)? = nil) {
+         onFirstMovieChange: ((Movie?) -> Void)? = nil,
+         usesFlatBackground: Bool = false) {
         self.section = section
+        self.usesFlatBackground = usesFlatBackground
         self._selection = selection
         self.onFirstMovieChange = onFirstMovieChange
         _viewModeRaw = AppStorage(wrappedValue: LibraryViewMode.list.rawValue,
@@ -179,7 +185,13 @@ struct MovieListColumn: View {
         .onChange(of: filteredMovies.first?.persistentModelID, initial: true) {
             onFirstMovieChange?(filteredMovies.first)
         }
-        .filmWindowBackground()
+        .background {
+            if usesFlatBackground {
+                Palette.base.ignoresSafeArea()
+            } else {
+                Gradients.window.ignoresSafeArea()
+            }
+        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("")

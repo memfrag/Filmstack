@@ -254,7 +254,8 @@ private struct MovieSectionStack: View {
                 MovieListColumn(
                     section: section,
                     selection: $selectedMovie,
-                    onFirstMovieChange: { firstMovie = $0 }
+                    onFirstMovieChange: { firstMovie = $0 },
+                    usesFlatBackground: true
                 )
                 // The stack hands the list the tab bar's inset although the
                 // bar is on the other side of the screen; take the full half.

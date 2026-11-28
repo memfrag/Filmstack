@@ -63,9 +63,9 @@ enum Gradients {
         endPoint: .bottomLeading
     )
 
-    /// The purple the hero fades into: the window background at the top,
-    /// where the list meets the hero.
-    static let heroLeadingFadeColor = Color(red: 0.085, green: 0.060, blue: 0.135)
+    /// The purple the hero fades into: the list beside it, which shares the
+    /// detail's flat base colour in that layout.
+    static let heroLeadingFadeColor = Palette.base
 
     /// Fades the hero image's leading edge into the purple of the window
     /// background beside it. Eased at both ends, so there's no visible line
