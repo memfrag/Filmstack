@@ -210,10 +210,10 @@ private struct LetterboxdContent: View {
     }
 }
 
-/// A library section in its tab. In compact width (iPhone, folded iPhone
-/// Duo) the list pushes the detail. In regular width (the unfolded iPhone
-/// Duo) the list and the detail sit side by side, keeping the tab bar rather
-/// than switching to a sidebar.
+/// A library section in its tab. On iPhone, the folded iPhone Duo and the
+/// unfolded Duo held upright, the list pushes the detail. On the unfolded
+/// Duo in landscape (regular width, wider than tall) the list and the detail
+/// sit side by side, keeping the tab bar rather than switching to a sidebar.
 private struct MovieSectionStack: View {
 
     let section: MainRouting.Selectable
@@ -223,34 +223,46 @@ private struct MovieSectionStack: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     /// Fills the detail column until a movie is picked.
     @State private var firstMovie: Movie?
+    @State private var isLandscape = false
 
     var body: some View {
-        if horizontalSizeClass == .regular {
-            NavigationSplitView(columnVisibility: $columnVisibility) {
-                MovieListColumn(
-                    section: section,
-                    selection: $selectedMovie,
-                    onFirstMovieChange: { firstMovie = $0 }
-                )
-                .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 440)
-                .toolbar(removing: .sidebarToggle)
-            } detail: {
-                MovieDetailColumn(selection: detailSelection)
-                    .ignoresSafeArea(edges: .top)
+        Group {
+            if horizontalSizeClass == .regular && isLandscape {
+                splitView
+            } else {
+                stackView
             }
-            .navigationSplitViewStyle(.balanced)
-            .onChange(of: columnVisibility) { _, visibility in
-                if visibility != .all { columnVisibility = .all }
-            }
-        } else {
-            NavigationStack {
-                MovieListColumn(section: section, selection: $selectedMovie)
-                    .navigationDestination(item: $selectedMovie) { movie in
-                        MovieDetailColumn(selection: $selectedMovie)
-                            .navigationTitle("" /*movie.title*/)
-                            .navigationBarTitleDisplayMode(.inline)
-                    }
-            }
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscape = $0 }
+    }
+
+    private var splitView: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            MovieListColumn(
+                section: section,
+                selection: $selectedMovie,
+                onFirstMovieChange: { firstMovie = $0 }
+            )
+            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 440)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            MovieDetailColumn(selection: detailSelection)
+                .ignoresSafeArea(edges: .top)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: columnVisibility) { _, visibility in
+            if visibility != .all { columnVisibility = .all }
+        }
+    }
+
+    private var stackView: some View {
+        NavigationStack {
+            MovieListColumn(section: section, selection: $selectedMovie)
+                .navigationDestination(item: $selectedMovie) { movie in
+                    MovieDetailColumn(selection: $selectedMovie)
+                        .navigationTitle("" /*movie.title*/)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
         }
     }
 

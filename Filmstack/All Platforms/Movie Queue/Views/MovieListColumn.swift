@@ -267,6 +267,9 @@ struct MovieListColumn: View {
                     .contentTransition(.numericText(value: Double(filteredMovies.count)))
                     .animation(.smooth(duration: 0.25), value: filteredMovies.count)
                 Spacer()
+                if hasFilters {
+                    filterButton
+                }
             }
             if showingSearch {
                 searchField
@@ -276,6 +279,34 @@ struct MovieListColumn: View {
         .padding(.horizontal, 22)
         .padding(.top, 16)
         .padding(.bottom, 12)
+    }
+
+    /// On the title line, right-aligned and plain (no glass), rather than in
+    /// the toolbar. Filled and in the accent colour while a filter is on.
+    private var filterButton: some View {
+        Button {
+            showingFilterPopover = true
+        } label: {
+            Image(systemName: filter.isActive
+                  ? "line.3.horizontal.decrease.circle.fill"
+                  : "line.3.horizontal.decrease.circle")
+                .font(.title2)
+                .foregroundStyle(filter.isActive ? Palette.accentBright : Palette.textSecondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Filter")
+        .help("Filter")
+        // Opens downward, over the list: there's no room above the title line.
+        .popover(isPresented: $showingFilterPopover, arrowEdge: .top) {
+            FilterPopover(
+                filter: $filter,
+                genres: availableGenres,
+                sources: availableSources,
+                locations: availableLocations,
+                moods: availableMoods
+            )
+        }
     }
 
     /// Lives in the header rather than the navigation bar: as a `.searchable`
@@ -823,8 +854,9 @@ struct MovieListColumn: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        // Leading: how the section is shown, then search and filter. The same
-        // menu everywhere; Calendar is offered where the section has one.
+        // Leading: how the section is shown, then search. The same menu
+        // everywhere; Calendar is offered where the section has one. Filter
+        // is on the title line (`filterButton`).
         ToolbarItem(placement: leadingPlacement) {
             Menu {
                 Picker("View", selection: sectionLayout) {
@@ -847,26 +879,6 @@ struct MovieListColumn: View {
                 Label("Search", systemImage: showingSearch
                       ? "magnifyingglass.circle.fill"
                       : "magnifyingglass")
-            }
-        }
-        if hasFilters {
-            ToolbarItem(placement: leadingPlacement) {
-                Button {
-                    showingFilterPopover = true
-                } label: {
-                    Label("Filter", systemImage: filter.isActive
-                          ? "line.3.horizontal.decrease.circle.fill"
-                          : "line.3.horizontal.decrease")
-                }
-                .popover(isPresented: $showingFilterPopover, arrowEdge: .bottom) {
-                    FilterPopover(
-                        filter: $filter,
-                        genres: availableGenres,
-                        sources: availableSources,
-                        locations: availableLocations,
-                        moods: availableMoods
-                    )
-                }
             }
         }
 
