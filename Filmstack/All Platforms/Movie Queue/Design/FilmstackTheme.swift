@@ -68,16 +68,41 @@ enum Gradients {
     static let heroLeadingFadeColor = Color(red: 0.085, green: 0.060, blue: 0.135)
 
     /// Fades the hero image's leading edge into the purple of the window
-    /// background beside it.
-    static let heroLeadingFade = LinearGradient(
-        stops: [
-            .init(color: heroLeadingFadeColor, location: 0.0),
-            .init(color: heroLeadingFadeColor.opacity(0.6), location: 0.4),
-            .init(color: .clear, location: 1.0)
-        ],
-        startPoint: .leading,
-        endPoint: .trailing
-    )
+    /// background beside it. Eased at both ends, so there's no visible line
+    /// where the fade starts or stops.
+    static let heroLeadingFade = easedFade(heroLeadingFadeColor)
+
+    /// Multiplied over the hero ahead of the colour fade, so the image's own
+    /// shadows turn purple and lead into the flat colour rather than the
+    /// image being washed over.
+    static let heroLeadingTint = easedFade(Color(red: 0.42, green: 0.32, blue: 0.58))
+
+    /// Where the hero goes soft before it goes dark: a mask for a blurred
+    /// copy of the image, reaching further than the colour fade.
+    static let heroLeadingBlurMask = easedFade(.black)
+
+    /// Grain strength across the fade: none at either end, most where the
+    /// image meets the purple.
+    static let heroGrainMask: LinearGradient = {
+        let steps = 16
+        let stops = (0...steps).map { step -> Gradient.Stop in
+            let t = Double(step) / Double(steps)
+            let bump = sin(t * .pi)
+            return .init(color: .black.opacity(bump * bump), location: t)
+        }
+        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+    }()
+
+    /// `color` at the leading edge, easing out (smoothstep) to clear at the
+    /// trailing edge.
+    static func easedFade(_ color: Color, steps: Int = 16) -> LinearGradient {
+        let stops = (0...steps).map { step -> Gradient.Stop in
+            let t = Double(step) / Double(steps)
+            let eased = t * t * (3 - 2 * t)
+            return .init(color: color.opacity(1 - eased), location: t)
+        }
+        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+    }
 
     /// Vertical scrim that fades artwork into the base color for readable text.
     static func heroScrim(to color: Color = Palette.base) -> LinearGradient {

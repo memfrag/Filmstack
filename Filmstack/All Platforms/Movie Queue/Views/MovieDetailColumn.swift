@@ -172,19 +172,60 @@ struct MovieDetailColumn: View {
                 .clipped()
                 .overlay(alignment: .leading) {
                     if fadesHeroLeadingEdge {
-                        // The column runs on under the list beside it, and its
-                        // leading inset can be a little wider than the list.
-                        // Fill up to the inset with the fade's own colour so
-                        // no bare image shows in between, then fade.
-                        HStack(spacing: 0) {
-                            Gradients.heroLeadingFadeColor.frame(width: heroLeadingInset)
-                            Gradients.heroLeadingFade.frame(width: 90)
-                        }
+                        heroLeadingFade(for: movie)
                     }
                 }
                 .overlay { Gradients.heroScrim() }
         }
         .frame(height: heroHeight)
+    }
+
+    /// Dissolves the hero's leading edge into the list beside it: the image
+    /// goes soft (a blurred copy), its shadows turn purple (a multiplied
+    /// tint), then it reaches the list's flat purple (an eased fade), with
+    /// faint grain so the fade doesn't look drawn.
+    ///
+    /// The column runs on under the list, and its leading inset can be a
+    /// little wider than the list. Each layer is solid up to the inset so no
+    /// bare image shows in between.
+    private func heroLeadingFade(for movie: Movie) -> some View {
+        ZStack(alignment: .leading) {
+            // Color.clear takes exactly the hero's size; the filled image
+            // inside it would otherwise spill out below the header.
+            Color.clear
+                .overlay { heroImage(for: movie).blur(radius: 24, opaque: true) }
+                .clipped()
+                .mask(alignment: .leading) {
+                    heroLeadingRamp(Gradients.heroLeadingBlurMask, solid: .black, width: 140)
+                }
+
+            heroLeadingRamp(Gradients.heroLeadingTint, solid: .white, width: 150)
+                .blendMode(.multiply)
+
+            heroLeadingRamp(Gradients.heroLeadingFade, solid: Gradients.heroLeadingFadeColor, width: 80)
+
+            FilmGrain()
+                .opacity(0.07)
+                .blendMode(.overlay)
+                // Only within the fade: none on the flat purple beside the
+                // list, or it shows as a lighter strip.
+                .mask(alignment: .leading) {
+                    HStack(spacing: 0) {
+                        Color.clear.frame(width: heroLeadingInset)
+                        Gradients.heroGrainMask.frame(width: 120)
+                        Spacer(minLength: 0)
+                    }
+                }
+        }
+    }
+
+    /// Solid up to the leading inset, then `ramp` over `width`, then nothing.
+    private func heroLeadingRamp(_ ramp: LinearGradient, solid: Color, width: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            solid.frame(width: heroLeadingInset)
+            ramp.frame(width: width)
+            Spacer(minLength: 0)
+        }
     }
 
     @ViewBuilder private func heroImage(for movie: Movie) -> some View {
