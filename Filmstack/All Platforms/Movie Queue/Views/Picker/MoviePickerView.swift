@@ -275,7 +275,9 @@ struct MoviePickerView: View {
     private var headerInMotion: Bool { isSettled && isMoving }
 
     @ViewBuilder private var titleBlock: some View {
-        VStack(spacing: 6) {
+        // On wide screens the title sits top right, over the open space
+        // beside the shelf's far end, rather than centred above it.
+        VStack(alignment: isWide ? .trailing : .center, spacing: 6) {
             if let movie = backgroundMovie {
                 Group {
                     // One line: shrink to fit first, then truncate.
@@ -295,12 +297,15 @@ struct MoviePickerView: View {
                 .transition(MotionBlurTransition(direction: titleDirection))
             }
         }
+        .multilineTextAlignment(isWide ? .trailing : .center)
+        .frame(maxWidth: isWide ? max(contentSize.width * 0.5, 320) : .infinity,
+               alignment: isWide ? .trailing : .center)
         // Fixed height (title, subtitle and icon row), so the header never
         // moves the crate below it, whatever it contains.
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: isWide ? .trailing : .center)
         .frame(height: 92, alignment: .top)
-        .padding(.horizontal, 24)
-        .padding(.top, isWide ? 0 : 14)
+        .padding(.horizontal, isWide ? 40 : 24)
+        .padding(.top, isWide ? 12 : 14)
         .animation(.smooth(duration: 0.45), value: backgroundMovie?.persistentModelID)
         .modifier(MotionSmear(isActive: headerInMotion))
     }
