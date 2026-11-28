@@ -81,7 +81,6 @@ struct MovieDetailColumn: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     hero(for: movie)
-                        .stretchyHeader()
                         #if os(iOS)
                         // Backdrop art reaches under a bar on the side (iPhone
                         // Duo, iPhone in landscape); the text stays clear of it.
@@ -164,20 +163,21 @@ struct MovieDetailColumn: View {
 
     // MARK: - Hero
 
+    /// Only the image is stretched when the header is pulled down. The fade
+    /// and scrim sit on top of it, outside the stretch, and only grow taller,
+    /// so the fade keeps its width and stays put beside the list.
     private func hero(for movie: Movie) -> some View {
-        ZStack(alignment: .topTrailing) {
-            heroImage(for: movie)
-                .frame(height: heroHeight)
-                .frame(maxWidth: .infinity)
-                .clipped()
-                .overlay(alignment: .leading) {
-                    if fadesHeroLeadingEdge {
-                        heroLeadingFade(for: movie)
-                    }
+        heroImage(for: movie)
+            .frame(height: heroHeight)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .stretchyHeader()
+            .overlay(alignment: .leading) {
+                if fadesHeroLeadingEdge {
+                    heroLeadingFade(for: movie)
                 }
-                .overlay { Gradients.heroScrim() }
-        }
-        .frame(height: heroHeight)
+            }
+            .overlay { Gradients.heroScrim().stretchedVertically() }
     }
 
     /// Dissolves the hero's leading edge into the list beside it: the image
@@ -195,6 +195,8 @@ struct MovieDetailColumn: View {
             Color.clear
                 .overlay { heroImage(for: movie).blur(radius: 24, opaque: true) }
                 .clipped()
+                // Stretched exactly like the image, so the copy lines up.
+                .stretchyHeader()
                 .mask(alignment: .leading) {
                     heroLeadingRamp(Gradients.heroLeadingBlurMask, solid: .black, width: 140)
                 }
@@ -216,19 +218,19 @@ struct MovieDetailColumn: View {
                         Spacer(minLength: 0)
                     }
                 }
-                .unstretchedHorizontally()
+                .stretchedVertically()
         }
     }
 
     /// Solid up to the leading inset, then `ramp` over `width`, then nothing.
-    /// Keeps its width when the header stretches.
+    /// Keeps its width when the header stretches; only grows taller.
     private func heroLeadingRamp(_ ramp: LinearGradient, solid: Color, width: CGFloat) -> some View {
         HStack(spacing: 0) {
             solid.frame(width: heroLeadingInset)
             ramp.frame(width: width)
             Spacer(minLength: 0)
         }
-        .unstretchedHorizontally()
+        .stretchedVertically()
     }
 
     @ViewBuilder private func heroImage(for movie: Movie) -> some View {
@@ -518,16 +520,16 @@ struct MovieDetailColumn: View {
 
 private extension View {
 
-    /// Undoes the horizontal half of `stretchyHeader()`'s scale (same factor,
-    /// same bottom-centre anchor), for layers inside the header that should
-    /// stretch taller with it but keep their width and position, such as the
-    /// leading fade.
-    func unstretchedHorizontally() -> some View {
+    /// The vertical half of `stretchyHeader()`: grows taller from the bottom
+    /// by the same factor when the header is pulled down, keeping its width.
+    /// For layers over the header that must cover the stretched image but
+    /// not widen with it, such as the leading fade.
+    func stretchedVertically() -> some View {
         visualEffect { effect, geometry in
             let height = geometry.size.height
             let pull = max(0, geometry.frame(in: .scrollView).minY)
             let scale = height > 0 ? (height + pull) / height : 1
-            return effect.scaleEffect(x: 1 / scale, y: 1, anchor: .bottom)
+            return effect.scaleEffect(x: 1, y: scale, anchor: .bottom)
         }
     }
 }
