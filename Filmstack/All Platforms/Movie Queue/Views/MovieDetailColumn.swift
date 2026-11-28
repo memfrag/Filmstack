@@ -216,16 +216,19 @@ struct MovieDetailColumn: View {
                         Spacer(minLength: 0)
                     }
                 }
+                .unstretchedHorizontally()
         }
     }
 
     /// Solid up to the leading inset, then `ramp` over `width`, then nothing.
+    /// Keeps its width when the header stretches.
     private func heroLeadingRamp(_ ramp: LinearGradient, solid: Color, width: CGFloat) -> some View {
         HStack(spacing: 0) {
             solid.frame(width: heroLeadingInset)
             ramp.frame(width: width)
             Spacer(minLength: 0)
         }
+        .unstretchedHorizontally()
     }
 
     @ViewBuilder private func heroImage(for movie: Movie) -> some View {
@@ -510,6 +513,22 @@ struct MovieDetailColumn: View {
     private func open(_ url: URL?) {
         guard let url else { return }
         openURL(url)
+    }
+}
+
+private extension View {
+
+    /// Undoes the horizontal half of `stretchyHeader()`'s scale (same factor,
+    /// same bottom-centre anchor), for layers inside the header that should
+    /// stretch taller with it but keep their width and position, such as the
+    /// leading fade.
+    func unstretchedHorizontally() -> some View {
+        visualEffect { effect, geometry in
+            let height = geometry.size.height
+            let pull = max(0, geometry.frame(in: .scrollView).minY)
+            let scale = height > 0 ? (height + pull) / height : 1
+            return effect.scaleEffect(x: 1 / scale, y: 1, anchor: .bottom)
+        }
     }
 }
 
