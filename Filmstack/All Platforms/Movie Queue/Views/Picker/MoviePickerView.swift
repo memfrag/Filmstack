@@ -39,6 +39,7 @@ struct MoviePickerView: View {
     @State private var backgroundMovieID: PersistentIdentifier?
     @FocusState private var keyboardFocused: Bool
     @State private var contentSize: CGSize = .zero
+    @State private var bottomInset: CGFloat = 0
 
     init(
         movies: [Movie],
@@ -129,8 +130,9 @@ struct MoviePickerView: View {
         // It's drawn in an overlay of a clear, screen-sized layer, so the
         // oversized (scaled-to-fill) poster can't widen the layout.
         //
-        // Close and confirm are toolbar items, so the system places them:
-        // at the top on iPhone, in the side bar on the unfolded iPhone Duo.
+        // Close is a toolbar item, so the system places it: at the top on
+        // iPhone, in the side bar on the unfolded iPhone Duo. There's no
+        // confirm: a movie's details open from its flipped case.
         NavigationStack {
             ZStack {
                 Color.clear
@@ -168,6 +170,7 @@ struct MoviePickerView: View {
                 .offset(y: chromeVisible ? 0 : 20)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { contentSize = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .onChange(of: isMoving) { settleBackground() }
         .task(id: backgroundMovie?.persistentModelID) {
             if let movie = backgroundMovie { await refreshProvidersIfStale(movie) }
@@ -264,12 +267,6 @@ struct MoviePickerView: View {
                     .tracking(1.2)
                     .foregroundStyle(.white.opacity(0.6))
             }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button("Choose \(backgroundMovie?.title ?? "Movie")", systemImage: "checkmark", role: .confirm) {
-                if let movie = backgroundMovie { openDetails(movie) }
-            }
-            .disabled(!isSettled || isMoving || backgroundMovie == nil)
         }
     }
 
@@ -377,9 +374,12 @@ struct MoviePickerView: View {
                 }
             }
         }
-        .padding(.bottom, 20)
-        .frame(minHeight: 60)
-        .padding(.leading, isWide ? 24 : 0)
+        // On wide screens the buttons sit in the corner, as far from the
+        // left edge as the home indicator's safe area puts them from the
+        // bottom, so both gaps match.
+        .padding(.bottom, isWide ? 0 : 20)
+        .frame(minHeight: 60, alignment: isWide ? .bottom : .center)
+        .padding(.leading, isWide ? max(bottomInset, 16) : 0)
         .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
     }
 
