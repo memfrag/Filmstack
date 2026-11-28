@@ -38,6 +38,7 @@ struct MoviePickerView: View {
     /// only updated once it comes to rest, so the backdrop doesn't flicker.
     @State private var backgroundMovieID: PersistentIdentifier?
     @FocusState private var keyboardFocused: Bool
+    @State private var contentSize: CGSize = .zero
 
     init(
         movies: [Movie],
@@ -127,11 +128,21 @@ struct MoviePickerView: View {
         // area on the right, leaving the folded iPhone Duo's side bar black.
         // It's drawn in an overlay of a clear, screen-sized layer, so the
         // oversized (scaled-to-fill) poster can't widen the layout.
-        ZStack {
-            Color.clear
-                .overlay { background }
-                .ignoresSafeArea()
-            content
+        //
+        // Close and confirm are toolbar items, so the system places them:
+        // at the top on iPhone, in the side bar on the unfolded iPhone Duo.
+        NavigationStack {
+            ZStack {
+                Color.clear
+                    .overlay { background }
+                    .ignoresSafeArea()
+                content
+            }
+            .toolbar { toolbarContent }
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            #endif
         }
         .preferredColorScheme(.dark)
         .focusable()
@@ -149,7 +160,6 @@ struct MoviePickerView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            topBar
             titleBlock
                 .opacity(chromeVisible ? 1 : 0)
             shelf
@@ -157,6 +167,7 @@ struct MoviePickerView: View {
                 .opacity(chromeVisible ? 1 : 0)
                 .offset(y: chromeVisible ? 0 : 20)
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { contentSize = $0 }
         .onChange(of: isMoving) { settleBackground() }
         .task(id: backgroundMovie?.persistentModelID) {
             if let movie = backgroundMovie { await refreshProvidersIfStale(movie) }
@@ -240,33 +251,24 @@ struct MoviePickerView: View {
 
     // MARK: - Chrome
 
-    private var topBar: some View {
-        ZStack {
+    @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: "xmark", role: .close) {
+                dismiss()
+            }
+        }
+        ToolbarItem(placement: .principal) {
             Text("\(title.uppercased()) · \(movies.count == 1 ? "1 MOVIE" : "\(movies.count) MOVIES")")
                 .font(.caption.weight(.semibold))
                 .tracking(1.2)
                 .foregroundStyle(.white.opacity(0.6))
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 36, height: 36)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.white)
-                .glassEffect(.regular.interactive(), in: Circle())
-                .accessibilityLabel("Close")
-                Spacer()
-                confirmButton
-            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        // The shelf's far end runs up past its frame on wide screens; keep
-        // the close and confirm buttons drawn over it.
-        .zIndex(1)
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Choose \(backgroundMovie?.title ?? "Movie")", systemImage: "checkmark", role: .confirm) {
+                if let movie = backgroundMovie { openDetails(movie) }
+            }
+            .disabled(!isSettled || isMoving || backgroundMovie == nil)
+        }
     }
 
     /// The shelf is moving after the intro (scroll, arrow keys or
@@ -375,6 +377,19 @@ struct MoviePickerView: View {
         }
         .padding(.bottom, 20)
         .frame(minHeight: 60)
+        .padding(.leading, buttonsLeading ? 24 : 0)
+        .frame(maxWidth: .infinity, alignment: buttonsLeading ? .leading : .center)
+    }
+
+    /// On a wide iPhone screen (the unfolded iPhone Duo in landscape) the
+    /// pick buttons sit at the left, out of the shelf's way. Same rule as the
+    /// shelf's shallower angle.
+    private var buttonsLeading: Bool {
+        #if os(iOS)
+        contentSize.width > contentSize.height * 1.3
+        #else
+        false
+        #endif
     }
 
     @ViewBuilder private var background: some View {
@@ -548,23 +563,6 @@ struct MoviePickerView: View {
 
     /// Confirms the movie named in the header: closes the picker and opens
     /// its details. Disabled until the shelf has come to rest on it.
-    private var confirmButton: some View {
-        Button {
-            if let movie = backgroundMovie { openDetails(movie) }
-        } label: {
-            Image(systemName: "checkmark")
-                .font(.body.weight(.bold))
-                .frame(width: 36, height: 36)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .glassEffect(.regular.interactive(), in: Circle())
-        .disabled(!isSettled || isMoving || backgroundMovie == nil)
-        .opacity(!isSettled || isMoving ? 0.5 : 1)
-        .animation(.smooth(duration: 0.2), value: isMoving)
-        .accessibilityLabel("Choose \(backgroundMovie?.title ?? "Movie")")
-    }
-
     private func openDetails(_ movie: Movie) {
         onOpenDetails(movie)
         dismiss()
