@@ -208,6 +208,30 @@ struct YearRecapTextTests {
         #expect(YearSummarizer.cleanHeadline("  \"The Year of the Slow Burn.\" ") == "The Year of the Slow Burn")
     }
 
+    private func facts(year: Int, count: Int) -> WatchedStats.YearFacts {
+        WatchedStats.YearFacts(year: year, count: count, favoriteGenre: nil, busiestMonth: nil, topRated: nil,
+                               topDirector: nil, topMood: nil, averageRating: nil, ratedCount: 0,
+                               genreCount: 0, activeMonths: 1)
+    }
+
+    @Test func pastYearsKeepTheirRecap() {
+        let year = 1901  // a year no real recap uses
+        defer { UserDefaults.standard.removeObject(forKey: "filmstack.yearRecap.\(year)") }
+        YearSummarizer.save(.init(headline: "Old", summary: nil, signature: facts(year: year, count: 5).signature),
+                            year: year)
+        #expect(YearSummarizer.cached(for: facts(year: year, count: 9), currentYear: 2026)?.headline == "Old")
+    }
+
+    @Test func currentYearRecapExpiresWhenAnotherMovieIsWatched() {
+        let year = 1902
+        defer { UserDefaults.standard.removeObject(forKey: "filmstack.yearRecap.\(year)") }
+        YearSummarizer.save(.init(headline: "Now", summary: nil, signature: facts(year: year, count: 5).signature),
+                            year: year)
+        #expect(YearSummarizer.cached(for: facts(year: year, count: 5), currentYear: year)?.headline == "Now")
+        #expect(YearSummarizer.cached(for: facts(year: year, count: 6), currentYear: year) == nil)
+        #expect(YearSummarizer.cached(for: facts(year: year, count: 5), currentYear: year) == nil)  // removed
+    }
+
     @Test func headlineWithANumberFallsBack() {
         #expect(YearSummarizer.cleanHeadline("Your 15-Movie Year") == "Your Year in Movies")
     }

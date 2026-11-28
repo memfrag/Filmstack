@@ -11,12 +11,18 @@ import AppRouting
 ///   via `PhoneTabRoot`.
 /// - iPad in regular width, Mac, and visionOS get a `NavigationSplitView` via
 ///   `SplitRoot`.
-/// - Selection state is owned by the shared `Router<MainRouting>` and persists
-///   across iPad compact↔regular transitions.
+/// - The selected section is owned by the shared `Router<MainRouting>`, and
+///   the movie selected in each library section by this view, so both survive
+///   switching layouts: iPad compact↔regular, or folding and unfolding an
+///   iPhone Duo. A movie open in the detail column is pushed in its tab after
+///   folding, and a pushed movie shows in the detail column after unfolding.
 ///
 struct RootView: View {
 
     @Environment(Router<MainRouting>.self) private var router
+
+    /// The movie selected in each library section, shared by both layouts.
+    @State private var selections: [MainRouting.Selectable: Movie] = [:]
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -32,12 +38,12 @@ struct RootView: View {
     @ViewBuilder private var root: some View {
         #if os(iOS)
         if horizontalSizeClass == .compact {
-            PhoneTabRoot()
+            PhoneTabRoot(selections: $selections)
         } else {
-            SplitRoot()
+            SplitRoot(selections: $selections)
         }
         #else
-        SplitRoot()
+        SplitRoot(selections: $selections)
         #endif
     }
 }

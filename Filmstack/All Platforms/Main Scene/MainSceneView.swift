@@ -20,9 +20,12 @@ struct MainSceneView: View {
     var body: some View {
         #if os(iOS)
         Bootstrapped {
-            Onboarded {
-                rootContent
-            }
+            // Onboarding is turned off for now (it's only a placeholder
+            // button); put `Onboarded { … }` back around `rootContent` to
+            // bring it back.
+            // Onboarded {
+            rootContent
+            // }
         } task: {
             await refreshAuth()
         }

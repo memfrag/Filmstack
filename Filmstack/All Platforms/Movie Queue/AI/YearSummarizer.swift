@@ -20,12 +20,20 @@ enum YearSummarizer {
         var summary: String
     }
 
-    /// A written recap, kept per year with the facts it was written from.
+    /// A written recap, kept per year: for past years until it's rewritten,
+    /// for the current year until another movie is watched.
     struct Written: Codable, Equatable, Sendable {
         let headline: String
         let summary: String?
         /// `YearFacts.signature` at the time of writing.
         let signature: String
+
+        /// Movies watched that year when it was written (the signature's
+        /// second field).
+        var movieCount: Int? {
+            let fields = signature.split(separator: "|", omittingEmptySubsequences: false)
+            return fields.count > 1 ? Int(fields[1]) : nil
+        }
     }
 
     static func write(facts: WatchedStats.YearFacts, entries: [WatchedEntry]) async throws -> Written {
@@ -92,12 +100,17 @@ enum YearSummarizer {
 
     private static func cacheKey(_ year: Int) -> String { "filmstack.yearRecap.\(year)" }
 
-    /// The saved recap for a year, if it was written from the same facts.
-    static func cached(for facts: WatchedStats.YearFacts) -> Written? {
+    /// The saved recap for a year. A past year's stays until it's rewritten;
+    /// the current year's lasts only while the number of movies watched is
+    /// the same (watching another makes it out of date).
+    static func cached(for facts: WatchedStats.YearFacts, currentYear: Int) -> Written? {
         guard let data = UserDefaults.standard.data(forKey: cacheKey(facts.year)),
-              let written = try? JSONDecoder().decode(Written.self, from: data),
-              written.signature == facts.signature
+              let written = try? JSONDecoder().decode(Written.self, from: data)
         else { return nil }
+        if facts.year == currentYear, written.movieCount != facts.count {
+            UserDefaults.standard.removeObject(forKey: cacheKey(facts.year))
+            return nil
+        }
         return written
     }
 

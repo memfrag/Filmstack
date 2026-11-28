@@ -80,7 +80,7 @@ struct SettingsScreen: View {
             }
             .filmSettingsRows()
 
-            LetterboxdImportSection()
+            ImportExportSection()
 
             Section {
                 Toggle("Depth of Field Blur", isOn: $appSettings.pickerDepthOfField)
@@ -183,19 +183,41 @@ private struct SettingsRowBackground: View {
 }
 #endif
 
-/// Imports a Letterboxd diary CSV as watched movies.
-private struct LetterboxdImportSection: View {
+/// Exports the library to a file and imports one back (to move a library
+/// between devices or simulators), and imports a Letterboxd diary CSV.
+private struct ImportExportSection: View {
+
+    /// What the file picker is choosing a file for.
+    private enum ImportKind {
+        case library
+        case letterboxd
+
+        var contentTypes: [UTType] {
+            switch self {
+            case .library: [.json]
+            case .letterboxd: [.commaSeparatedText, .plainText]
+            }
+        }
+    }
 
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var appSettings
 
     @State private var choosingFile = false
+    /// Kept apart from `choosingFile`: dismissing the picker clears that
+    /// before the result arrives.
+    @State private var importKind = ImportKind.library
+    @State private var exportDocument: LibraryArchiveDocument?
     @State private var task: Task<Void, Never>?
     @State private var progress: (done: Int, total: Int)?
     @State private var result: String?
 
     var body: some View {
         Section {
+            Button("Export Library…", systemImage: "square.and.arrow.up") { exportLibrary() }
+                .filmSettingsRow()
+            Button("Import Library…", systemImage: "square.and.arrow.down") { chooseFile(.library) }
+                .filmSettingsRow()
             if let progress {
                 HStack {
                     ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
@@ -205,18 +227,29 @@ private struct LetterboxdImportSection: View {
                     Button("Stop", role: .cancel) { task?.cancel() }
                 }
             } else {
-                Button("Import Letterboxd Diary…", systemImage: "square.and.arrow.down") {
-                    choosingFile = true
+                Button("Import Letterboxd Diary…", systemImage: "list.bullet.rectangle") {
+                    chooseFile(.letterboxd)
                 }
             }
         } header: {
-            Text("Import")
+            Text("Import & Export")
         } footer: {
-            Text("Adds the movies in diary.csv from Letterboxd's data export (Settings → Import & Export on letterboxd.com) as watched, with their dates and ratings and details from TMDB. Movies already logged as watched within a few days of the diary date are skipped.")
+            Text("Export saves every movie in your library to a file you can import on another device, or after reinstalling. Movies already in the library are kept, and updated if the file has a newer version.\n\nThe Letterboxd diary is diary.csv from Letterboxd's data export (Settings → Import & Export on letterboxd.com). Its movies are added as watched, with their dates, ratings and details from TMDB. Movies already logged as watched within a few days of the diary date are skipped.")
         }
         .filmSettingsRows()
-        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.commaSeparatedText, .plainText]) { picked in
-            if case .success(let url) = picked { start(url) }
+        .fileImporter(isPresented: $choosingFile, allowedContentTypes: importKind.contentTypes) { picked in
+            guard case .success(let url) = picked else { return }
+            switch importKind {
+            case .library: importLibrary(url)
+            case .letterboxd: importLetterboxd(url)
+            }
+        }
+        .fileExporter(isPresented: Binding(get: { exportDocument != nil }, set: { if !$0 { exportDocument = nil } }),
+                      document: exportDocument, contentType: .json,
+                      defaultFilename: "Filmstack Library \(Date().formatted(.iso8601.year().month().day()))") { saved in
+            if case .failure(let error) = saved {
+                result = "Couldn't save the library: \(error.localizedDescription)"
+            }
         }
         .alert("Import Finished", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } })) {
             Button("OK", role: .cancel) {}
@@ -225,7 +258,43 @@ private struct LetterboxdImportSection: View {
         }
     }
 
-    private func start(_ url: URL) {
+    private func chooseFile(_ kind: ImportKind) {
+        importKind = kind
+        choosingFile = true
+    }
+
+    // MARK: - Library file
+
+    private func exportLibrary() {
+        do {
+            exportDocument = LibraryArchiveDocument(data: try LibraryArchive.export(from: context).data())
+        } catch {
+            result = "Couldn't export the library: \(error.localizedDescription)"
+        }
+    }
+
+    private func importLibrary(_ url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let archive = try LibraryArchive(data: Data(contentsOf: url))
+            let summary = try archive.importMovies(into: context)
+            var parts = ["Added \(summary.added)"]
+            if summary.updated > 0 { parts.append("updated \(summary.updated)") }
+            parts.append("skipped \(summary.skipped) already in the library.")
+            result = parts.joined(separator: ", ")
+        } catch let error as LibraryArchive.ReadError {
+            result = error.localizedDescription
+        } catch is DecodingError {
+            result = "That isn't a Filmstack library file."
+        } catch {
+            result = "Couldn't import the library: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Letterboxd diary
+
+    private func importLetterboxd(_ url: URL) {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {

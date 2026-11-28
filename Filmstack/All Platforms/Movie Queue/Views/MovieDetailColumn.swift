@@ -77,6 +77,11 @@ struct MovieDetailColumn: View {
                 VStack(alignment: .leading, spacing: 22) {
                     hero(for: movie)
                         .stretchyHeader()
+                        #if os(iOS)
+                        // Backdrop art reaches under a bar on the side (iPhone
+                        // Duo, iPhone in landscape); the text stays clear of it.
+                        .ignoresSafeArea(edges: .horizontal)
+                        #endif
 
                     posterAndTitle(for: movie)
                         .padding(.horizontal, 24)

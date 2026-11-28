@@ -18,8 +18,13 @@ struct SplitRoot: View {
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     /// Selection is remembered per library section, so switching sections and
-    /// returning preserves what was selected.
-    @State private var selections: [MainRouting.Selectable: Movie] = [:]
+    /// returning preserves what was selected. Shared with the tab layout (see
+    /// `RootView`).
+    @Binding var selections: [MainRouting.Selectable: Movie]
+    /// The first movie in each library section. On iPhone Duo and iPad it
+    /// fills the detail column until a movie is picked, instead of an empty
+    /// placeholder. It isn't a selection, so the tab layout doesn't push it.
+    @State private var firstMovies: [MainRouting.Selectable: Movie] = [:]
     @State private var discoverSelection: BrowseSelection?
 
     var body: some View {
@@ -38,9 +43,11 @@ struct SplitRoot: View {
                         SettingsScreen()
                     }
                 } else {
+                    let section = router.activeSelectable
                     MovieListColumn(
-                        section: router.activeSelectable,
-                        selection: selectionBinding
+                        section: section,
+                        selection: selectionBinding,
+                        onFirstMovieChange: { firstMovies[section] = $0 }
                     )
                 }
             }
@@ -95,7 +102,14 @@ struct SplitRoot: View {
 
     private var selectionBinding: Binding<Movie?> {
         Binding(
-            get: { selections[router.activeSelectable] },
+            get: {
+                let section = router.activeSelectable
+                #if os(iOS)
+                return selections[section] ?? firstMovies[section]
+                #else
+                return selections[section]
+                #endif
+            },
             set: { selections[router.activeSelectable] = $0 }
         )
     }
@@ -103,7 +117,7 @@ struct SplitRoot: View {
 
 #if DEBUG
 #Preview {
-    SplitRoot()
+    SplitRoot(selections: .constant([:]))
         .appEnvironment(.mock())
         .modelContainer(MovieStore.previewContainer)
 }

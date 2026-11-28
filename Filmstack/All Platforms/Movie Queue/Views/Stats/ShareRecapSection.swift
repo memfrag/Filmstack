@@ -31,12 +31,14 @@ struct ShareRecapContent: Hashable {
     }
 }
 
-/// "Share Your Year": a preview of the recap image and a share button.
+/// "Share Your Year": a preview of the recap image and a share button. The
+/// image is rendered by the screen (see `ShareRecapContent.render()`), which
+/// also offers it from the toolbar.
 struct ShareRecapSection: View {
 
     let content: ShareRecapContent
-
-    @State private var image: Image?
+    /// The rendered card; nil while it's being drawn.
+    let image: Image?
 
     var body: some View {
         HStack(spacing: 16) {
@@ -73,12 +75,16 @@ struct ShareRecapSection: View {
         }
         .padding(16)
         .filmCard(cornerRadius: 20)
-        .task(id: content) { await render() }
     }
+}
+
+extension ShareRecapContent {
 
     /// Draws the share card off screen, with the top-rated poster loaded
     /// through the app's image pipeline (and its cache) first.
-    private func render() async {
+    @MainActor
+    func render() async -> Image? {
+        let content = self
         var poster: Image?
         if let url = content.posterURL,
            let loaded = try? await ImagePipeline.shared.image(for: url) {
@@ -88,12 +94,10 @@ struct ShareRecapSection: View {
             poster = Image(uiImage: loaded)
             #endif
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return nil }
         let renderer = ImageRenderer(content: ShareRecapCard(content: content, poster: poster))
         renderer.scale = 3
-        if let cgImage = renderer.cgImage {
-            image = Image(decorative: cgImage, scale: 1)
-        }
+        return renderer.cgImage.map { Image(decorative: $0, scale: 1) }
     }
 }
 

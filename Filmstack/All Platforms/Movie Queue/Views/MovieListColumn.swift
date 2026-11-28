@@ -21,6 +21,12 @@ struct MovieListColumn: View {
 
     let section: MainRouting.Selectable
     @Binding var selection: Movie?
+    /// Whether the movie picker covers the whole screen (the tab layout)
+    /// rather than opening as a sheet (the split layout).
+    private let presentsPickerFullScreen: Bool
+    /// Told the first movie shown, whenever it changes, so the split layout
+    /// can show it when nothing is selected.
+    private let onFirstMovieChange: ((Movie?) -> Void)?
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
@@ -60,9 +66,12 @@ struct MovieListColumn: View {
     /// Whether this section offers a calendar layout.
     private var hasCalendar: Bool { section == .upcoming || section == .watched }
 
-    init(section: MainRouting.Selectable, selection: Binding<Movie?>) {
+    init(section: MainRouting.Selectable, selection: Binding<Movie?>,
+         presentsPickerFullScreen: Bool = false, onFirstMovieChange: ((Movie?) -> Void)? = nil) {
         self.section = section
         self._selection = selection
+        self.presentsPickerFullScreen = presentsPickerFullScreen
+        self.onFirstMovieChange = onFirstMovieChange
         _viewModeRaw = AppStorage(wrappedValue: LibraryViewMode.list.rawValue,
                                   "filmstack.libraryViewMode.\(Self.storageName(for: section))")
 
@@ -170,6 +179,9 @@ struct MovieListColumn: View {
         .animation(.smooth(duration: 0.25), value: showingSearch)
         .animation(.smooth(duration: 0.3), value: viewMode)
         .animation(.smooth(duration: 0.3), value: showsCalendar)
+        .onChange(of: filteredMovies.first?.persistentModelID, initial: true) {
+            onFirstMovieChange?(filteredMovies.first)
+        }
         .filmWindowBackground()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -182,10 +194,10 @@ struct MovieListColumn: View {
             AddMovieSheet(defaultStatus: section.defaultAddStatus ?? .queued)
         }
         #if os(iOS)
-        .fullScreenCover(isPresented: isPhone ? $showingPicker : .constant(false)) {
+        .fullScreenCover(isPresented: presentsPickerFullScreen ? $showingPicker : .constant(false)) {
             moviePicker
         }
-        .sheet(isPresented: isPhone ? .constant(false) : $showingPicker) {
+        .sheet(isPresented: presentsPickerFullScreen ? .constant(false) : $showingPicker) {
             moviePicker
                 .presentationSizing(.page)
         }
@@ -236,10 +248,6 @@ struct MovieListColumn: View {
     }
 
     // MARK: - Movie picker
-
-    #if os(iOS)
-    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
-    #endif
 
     private var moviePicker: some View {
         MoviePickerView(

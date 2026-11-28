@@ -61,7 +61,11 @@ struct YearRecapSection: View {
                 .strokeBorder(Palette.accentBright.opacity(0.18))
         }
         .onAppear {
-            if written == nil { written = YearSummarizer.cached(for: facts) }
+            if written == nil { written = YearSummarizer.cached(for: facts, currentYear: stats.currentYear) }
+        }
+        // Watching another movie this year makes this year's recap out of date.
+        .onChange(of: facts.count) {
+            if written != nil { written = YearSummarizer.cached(for: facts, currentYear: stats.currentYear) }
         }
     }
 

@@ -22,9 +22,9 @@ struct PhoneTabRoot: View {
     @Query(filter: #Predicate<Movie> { $0.statusRawValue != "watched" })
     private var unwatchedMovies: [Movie]
 
-    /// The movie pushed in each library tab, so the premiere accessory can
-    /// open one.
-    @State private var selections: [MainRouting.Selectable: Movie] = [:]
+    /// The movie pushed in each library tab (shared with the split layout, see
+    /// `RootView`), so the premiere accessory can open one.
+    @Binding var selections: [MainRouting.Selectable: Movie]
 
     private var premieresToday: [Movie] {
         unwatchedMovies.filter { PremiereAccessory.premieresToday($0.releaseDate) }
@@ -217,7 +217,7 @@ private struct MovieSectionStack: View {
 
     var body: some View {
         NavigationStack {
-            MovieListColumn(section: section, selection: $selectedMovie)
+            MovieListColumn(section: section, selection: $selectedMovie, presentsPickerFullScreen: true)
                 .navigationDestination(item: $selectedMovie) { movie in
                     MovieDetailColumn(selection: $selectedMovie)
                         .navigationTitle("" /*movie.title*/)
@@ -229,7 +229,7 @@ private struct MovieSectionStack: View {
 
 #if DEBUG
 #Preview {
-    PhoneTabRoot()
+    PhoneTabRoot(selections: .constant([:]))
         .appEnvironment(.mock())
         .modelContainer(MovieStore.previewContainer)
 }

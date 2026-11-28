@@ -6,7 +6,7 @@ import Foundation
 
 /// A provider a movie is available on, from TMDB's watch/providers endpoint
 /// (data powered by JustWatch).
-struct WatchProvider: Codable, Hashable, Sendable {
+nonisolated struct WatchProvider: Codable, Hashable, Sendable {
 
     /// How the movie is available from this provider.
     enum Access: String, Codable, Sendable, CaseIterable {

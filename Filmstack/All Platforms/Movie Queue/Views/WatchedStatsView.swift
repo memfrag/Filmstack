@@ -44,6 +44,9 @@ struct WatchedStatsView: View {
     @State private var writtenRecap: YearSummarizer.Written?
     /// The movie opened from a poster, pushed as a detail page in the sheet.
     @State private var pushedMovie: Movie?
+    /// The rendered "Share Your Year" card, offered in the toolbar and at the
+    /// bottom of a year's page.
+    @State private var shareImage: Image?
 
     init(movies: [Movie]) {
         self.movies = movies
@@ -109,6 +112,19 @@ struct WatchedStatsView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "xmark", role: .close) { dismiss() }
                 }
+                if let shareContent, let shareImage {
+                    ToolbarItem(placement: .primaryAction) {
+                        ShareLink(item: shareImage,
+                                  preview: SharePreview("My \(String(shareContent.year)) in Movies",
+                                                        image: shareImage)) {
+                            Label("Share Your Year", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                }
+            }
+            .task(id: shareContent) {
+                shareImage = nil
+                shareImage = await shareContent?.render()
             }
         }
         .onChange(of: moviesSignature) {
@@ -167,14 +183,8 @@ struct WatchedStatsView: View {
                 }
             }
 
-            if case .year(let year) = scope {
-                let facts = stats.facts(forYear: year)
-                if facts.count >= WatchedStats.recapMinimum {
-                    ShareRecapSection(content: ShareRecapContent(
-                        facts: facts,
-                        headline: writtenRecap?.headline,
-                        topRatedMovie: facts.topRated.flatMap { lookup[$0.id] }))
-                }
+            if let shareContent {
+                ShareRecapSection(content: shareContent, image: shareImage)
             }
         }
         .padding(20)
@@ -185,6 +195,15 @@ struct WatchedStatsView: View {
         case .year(let year): "Achievements in \(String(year))"
         case .allTime: "Achievements"
         }
+    }
+
+    /// What the share card shows, for a year with enough movies for a recap.
+    private var shareContent: ShareRecapContent? {
+        guard case .year(let year) = scope else { return nil }
+        let facts = stats.facts(forYear: year)
+        guard facts.count >= WatchedStats.recapMinimum else { return nil }
+        return ShareRecapContent(facts: facts, headline: writtenRecap?.headline,
+                                 topRatedMovie: facts.topRated.flatMap { moviesByID[$0.id] })
     }
 
     /// Movies watched the year before the selected one, when there were any.

@@ -112,10 +112,10 @@ enum LetterboxdDiaryImport {
 
     /// Days apart that still count as the same viewing: the date logged in
     /// Letterboxd and in Filmstack often differ by a day or two.
-    static let sameViewingDays = 3
+    nonisolated static let sameViewingDays = 3
 
     /// Whether a library watch date and a diary date are the same viewing.
-    static func isSameViewing(_ libraryDate: Date, _ diaryDate: Date, calendar: Calendar = .current) -> Bool {
+    nonisolated static func isSameViewing(_ libraryDate: Date, _ diaryDate: Date, calendar: Calendar = .current) -> Bool {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: libraryDate),
                                            to: calendar.startOfDay(for: diaryDate)).day ?? .max
         return abs(days) <= sameViewingDays
