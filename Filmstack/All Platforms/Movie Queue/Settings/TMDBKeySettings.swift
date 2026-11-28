@@ -92,10 +92,10 @@ struct TMDBKeySettings: View {
                 Text("Demo Mode")
             } footer: {
                 Text(demoModeActive
-                     ? "Search and Browse use built-in sample data. Leaving demo mode removes the sample movies "
-                        + "and keeps anything you added yourself."
-                     : "Try Filmstack without a TMDB key: adds a sample library, and search and Browse use "
-                        + "built-in sample data.")
+                     ? "You're looking at a sample library, and search and Browse use built-in sample data. "
+                        + "Leaving demo mode brings back your own library, just as you left it."
+                     : "Try Filmstack without a TMDB key: shows a sample library, and search and Browse use "
+                        + "built-in sample data. Your own library is kept and comes back when you leave.")
             }
             .filmSettingsRows()
 

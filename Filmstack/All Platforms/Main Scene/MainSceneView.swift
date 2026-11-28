@@ -32,6 +32,7 @@ struct MainSceneView: View {
 
     @ViewBuilder private var rootContent: some View {
         RootView()
+            .movieLibrary()
             .presentableDestination(for: MainRouting.self) { destination in
                 presentable(destination)
             }

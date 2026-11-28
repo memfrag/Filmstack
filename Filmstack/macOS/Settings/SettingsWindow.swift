@@ -37,6 +37,7 @@ struct SettingsWindow: Scene {
                 .frame(width: 460, height: 560)
         }
         .environment(AppEnvironment.default.appSettings)
+        .movieLibrary()
     }
 }
 

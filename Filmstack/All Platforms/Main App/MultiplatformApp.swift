@@ -31,6 +31,7 @@ struct FilmstackApp: App {
 
     init() {
         AppDesign.apply()
+        try? DemoMode.prepare()
     }
 
     var body: some Scene {
@@ -42,7 +43,7 @@ struct FilmstackApp: App {
                 .terminatesAppWhenClosed()
                 #endif
         }
-        .modelContainer(MovieStore.makeContainer())
+        .modelContainer(MovieStore.library)
         #if os(macOS)
         .defaultSize(width: 1100, height: 720)
         .windowResizability(.contentMinSize)

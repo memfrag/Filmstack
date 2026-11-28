@@ -3,7 +3,6 @@
 //
 
 import SwiftUI
-import SwiftData
 
 /// Turns demo mode on (or, with `leaves`, off), reporting any failure.
 struct DemoModeButton: View {
@@ -13,7 +12,6 @@ struct DemoModeButton: View {
     /// Runs after the switch succeeded.
     var onChange: () -> Void = {}
 
-    @Environment(\.modelContext) private var context
     @State private var error: String?
 
     var body: some View {
@@ -22,9 +20,9 @@ struct DemoModeButton: View {
                role: leaves ? .destructive : nil) {
             do {
                 if leaves {
-                    try DemoMode.end(in: context)
+                    try DemoMode.end()
                 } else {
-                    try DemoMode.start(in: context)
+                    try DemoMode.start()
                 }
                 onChange()
             } catch {

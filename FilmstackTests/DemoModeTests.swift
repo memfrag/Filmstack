@@ -37,25 +37,63 @@ struct DemoModeTests {
         #expect(upcoming.allSatisfy { ($0.releaseDate ?? .distantPast) > now })
     }
 
-    @Test func leavingRemovesOnlyTheSampleMovies() throws {
+    private func makeContext() throws -> ModelContext {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        return ModelContext(try ModelContainer(for: Movie.self, configurations: configuration))
+    }
+
+    private func withDemoFlagRestored(_ body: () throws -> Void) rethrows {
         let defaults = UserDefaults.standard
         let wasActive = defaults.bool(forKey: DemoMode.activeKey)
         defer { defaults.set(wasActive, forKey: DemoMode.activeKey) }
+        try body()
+    }
 
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let context = ModelContext(try ModelContainer(for: Movie.self, configurations: configuration))
-        let own = Movie(title: "My Own Movie")
-        context.insert(own)
-        try context.save()
+    @Test func demoLibraryIsSeparateFromTheUsersLibrary() throws {
+        try withDemoFlagRestored {
+            let library = try makeContext()
+            library.insert(Movie(title: "My Own Movie"))
+            try library.save()
+            let demo = try makeContext()
 
-        let added = try DemoMode.start(in: context)
-        #expect(DemoMode.isActive)
-        #expect(try context.fetchCount(FetchDescriptor<Movie>()) == added + 1)
+            let added = try DemoMode.start(in: demo)
+            #expect(DemoMode.isActive)
+            #expect(added > 30)
+            #expect(try demo.fetchCount(FetchDescriptor<Movie>()) == added)
+            #expect(try library.fetch(FetchDescriptor<Movie>()).map(\.title) == ["My Own Movie"])
 
-        try DemoMode.end(in: context)
-        #expect(!DemoMode.isActive)
-        let remaining = try context.fetch(FetchDescriptor<Movie>())
-        #expect(remaining.map(\.title) == ["My Own Movie"])
+            // Starting again gives a fresh copy rather than a second one.
+            #expect(try DemoMode.start(in: demo) == added)
+            #expect(try demo.fetchCount(FetchDescriptor<Movie>()) == added)
+
+            try DemoMode.end(in: demo)
+            #expect(!DemoMode.isActive)
+            #expect(try demo.fetchCount(FetchDescriptor<Movie>()) == 0)
+            #expect(try library.fetch(FetchDescriptor<Movie>()).map(\.title) == ["My Own Movie"])
+        }
+    }
+
+    @Test func prepareRemovesSampleMoviesAnEarlierBuildAddedToTheLibrary() throws {
+        try withDemoFlagRestored {
+            let defaults = UserDefaults.standard
+            defer { defaults.removeObject(forKey: DemoMode.legacyMovieIDsKey) }
+            let library = try makeContext()
+            let own = Movie(title: "My Own Movie")
+            let sample = Movie(title: "The Lantern Keepers")
+            library.insert(own)
+            library.insert(sample)
+            try library.save()
+            defaults.set([sample.id.uuidString], forKey: DemoMode.legacyMovieIDsKey)
+            defaults.set(true, forKey: DemoMode.activeKey)
+            let demo = try makeContext()
+
+            try DemoMode.prepare(library: library, demo: demo)
+
+            #expect(try library.fetch(FetchDescriptor<Movie>()).map(\.title) == ["My Own Movie"])
+            #expect(defaults.stringArray(forKey: DemoMode.legacyMovieIDsKey) == nil)
+            // Still in demo mode, so the demo library gets its movies.
+            #expect(try demo.fetchCount(FetchDescriptor<Movie>()) > 30)
+        }
     }
 
     @Test func demoClientAnswersFromBundledData() async throws {
