@@ -63,6 +63,22 @@ enum Gradients {
         endPoint: .bottomLeading
     )
 
+    /// The purple the hero fades into: the window background at the top,
+    /// where the list meets the hero.
+    static let heroLeadingFadeColor = Color(red: 0.085, green: 0.060, blue: 0.135)
+
+    /// Fades the hero image's leading edge into the purple of the window
+    /// background beside it.
+    static let heroLeadingFade = LinearGradient(
+        stops: [
+            .init(color: heroLeadingFadeColor, location: 0.0),
+            .init(color: heroLeadingFadeColor.opacity(0.6), location: 0.4),
+            .init(color: .clear, location: 1.0)
+        ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+
     /// Vertical scrim that fades artwork into the base color for readable text.
     static func heroScrim(to color: Color = Palette.base) -> LinearGradient {
         LinearGradient(

@@ -220,10 +220,14 @@ private struct MovieSectionStack: View {
     @Binding var selectedMovie: Movie?
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     /// Fills the detail column until a movie is picked.
     @State private var firstMovie: Movie?
-    @State private var isLandscape = false
+    @State private var size: CGSize = .zero
+    /// Width of the list so the split lands in the middle of the screen,
+    /// not the middle of the area beside the tab bar.
+    @State private var listWidth: CGFloat = 0
+
+    private var isLandscape: Bool { size.width > size.height }
 
     var body: some View {
         Group {
@@ -233,25 +237,36 @@ private struct MovieSectionStack: View {
                 stackView
             }
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { isLandscape = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            let insets = proxy.safeAreaInsets
+            let screenWidth = proxy.size.width + insets.leading + insets.trailing
+            return screenWidth / 2 - insets.leading
+        } action: { listWidth = $0 }
     }
 
+    /// The list and the detail side by side, split at the middle of the screen.
+    /// Two plain stacks rather than a `NavigationSplitView`, which keeps its
+    /// list column at a sidebar's width.
     private var splitView: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            MovieListColumn(
-                section: section,
-                selection: $selectedMovie,
-                onFirstMovieChange: { firstMovie = $0 }
-            )
-            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 440)
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
-            MovieDetailColumn(selection: detailSelection)
-                .ignoresSafeArea(edges: .top)
-        }
-        .navigationSplitViewStyle(.balanced)
-        .onChange(of: columnVisibility) { _, visibility in
-            if visibility != .all { columnVisibility = .all }
+        HStack(spacing: 0) {
+            NavigationStack {
+                MovieListColumn(
+                    section: section,
+                    selection: $selectedMovie,
+                    onFirstMovieChange: { firstMovie = $0 }
+                )
+                // The stack hands the list the tab bar's inset although the
+                // bar is on the other side of the screen; take the full half.
+                .ignoresSafeArea(.container, edges: .trailing)
+            }
+            .frame(width: listWidth)
+
+            NavigationStack {
+                MovieDetailColumn(selection: detailSelection, fadesHeroLeadingEdge: true)
+                    .ignoresSafeArea(edges: .top)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 

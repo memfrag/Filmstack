@@ -13,6 +13,9 @@ import SwiftUIToolbox
 struct MovieDetailColumn: View {
 
     @Binding var selection: Movie?
+    /// Fades the hero image into the list's purple background at its leading
+    /// edge, for when the list sits right beside it (iPhone Duo in landscape).
+    var fadesHeroLeadingEdge = false
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
@@ -21,6 +24,8 @@ struct MovieDetailColumn: View {
     @State private var showingEditSheet = false
     @State private var showingDeleteConfirmation = false
     @State private var isRefreshingWatch = false
+    /// How far the column reaches under the list beside it.
+    @State private var heroLeadingInset: CGFloat = 0
 
     private let heroHeight: CGFloat = 220
 
@@ -139,6 +144,7 @@ struct MovieDetailColumn: View {
             actionBar(for: movie)
             #endif
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { heroLeadingInset = $0 }
         .task(id: movie.persistentModelID) {
             autoRefreshWatchIfStale(movie)
         }
@@ -164,6 +170,18 @@ struct MovieDetailColumn: View {
                 .frame(height: heroHeight)
                 .frame(maxWidth: .infinity)
                 .clipped()
+                .overlay(alignment: .leading) {
+                    if fadesHeroLeadingEdge {
+                        // The column runs on under the list beside it, and its
+                        // leading inset can be a little wider than the list.
+                        // Fill up to the inset with the fade's own colour so
+                        // no bare image shows in between, then fade.
+                        HStack(spacing: 0) {
+                            Gradients.heroLeadingFadeColor.frame(width: heroLeadingInset)
+                            Gradients.heroLeadingFade.frame(width: 90)
+                        }
+                    }
+                }
                 .overlay { Gradients.heroScrim() }
         }
         .frame(height: heroHeight)
