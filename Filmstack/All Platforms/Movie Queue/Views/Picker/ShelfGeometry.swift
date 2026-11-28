@@ -22,7 +22,7 @@ struct ShelfGeometry {
     // MARK: Case dimensions
 
     var caseSize: CGSize {
-        let height = min(size.height * (isWide ? 0.6 : 0.5), size.width * 0.58 * 190 / 135)
+        let height = min(size.height * (isWide ? 0.72 : 0.5), size.width * 0.58 * 190 / 135)
         return CGSize(width: height * 135 / 190, height: height)
     }
 

@@ -257,11 +257,13 @@ struct MoviePickerView: View {
                 dismiss()
             }
         }
-        ToolbarItem(placement: .principal) {
-            Text("\(title.uppercased()) · \(movies.count == 1 ? "1 MOVIE" : "\(movies.count) MOVIES")")
-                .font(.caption.weight(.semibold))
-                .tracking(1.2)
-                .foregroundStyle(.white.opacity(0.6))
+        if !isWide {
+            ToolbarItem(placement: .principal) {
+                Text("\(title.uppercased()) · \(movies.count == 1 ? "1 MOVIE" : "\(movies.count) MOVIES")")
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
         }
         ToolbarItem(placement: .confirmationAction) {
             Button("Choose \(backgroundMovie?.title ?? "Movie")", systemImage: "checkmark", role: .confirm) {
@@ -301,7 +303,7 @@ struct MoviePickerView: View {
         .frame(maxWidth: .infinity)
         .frame(height: 92, alignment: .top)
         .padding(.horizontal, 24)
-        .padding(.top, 14)
+        .padding(.top, isWide ? 0 : 14)
         .animation(.smooth(duration: 0.45), value: backgroundMovie?.persistentModelID)
         .modifier(MotionSmear(isActive: headerInMotion))
     }
@@ -377,14 +379,15 @@ struct MoviePickerView: View {
         }
         .padding(.bottom, 20)
         .frame(minHeight: 60)
-        .padding(.leading, buttonsLeading ? 24 : 0)
-        .frame(maxWidth: .infinity, alignment: buttonsLeading ? .leading : .center)
+        .padding(.leading, isWide ? 24 : 0)
+        .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
     }
 
-    /// On a wide iPhone screen (the unfolded iPhone Duo in landscape) the
-    /// pick buttons sit at the left, out of the shelf's way. Same rule as the
-    /// shelf's shallower angle.
-    private var buttonsLeading: Bool {
+    /// A wide iPhone screen (the unfolded iPhone Duo in landscape): no
+    /// caption at the top, the title higher up and the pick buttons at the
+    /// left, all to give the shelf more room. Same rule as the shelf's
+    /// shallower angle.
+    private var isWide: Bool {
         #if os(iOS)
         contentSize.width > contentSize.height * 1.3
         #else
