@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-/// The first-launch screen: add a TMDB key, try demo mode, or skip for now.
+/// The first-launch screen: add a TMDB key or try demo mode.
 struct WelcomeView: View {
 
     /// Runs once the user has made a choice.
@@ -157,22 +157,12 @@ struct WelcomeView: View {
                             .foregroundStyle(Palette.textSecondary)
                     }
                 }
-                Text("Your key syncs to your other devices with iCloud Keychain.")
-                    .font(.caption)
-                    .foregroundStyle(Palette.textSecondary)
-                    .multilineTextAlignment(.center)
             }
 
             orDivider
 
             DemoModeButton(onChange: onFinish)
                 .buttonStyle(.filmGlass)
-
-            Button("Set Up Later") { onFinish() }
-                .buttonStyle(.plain)
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
-                .padding(.top, 4)
         }
     }
 
