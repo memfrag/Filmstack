@@ -18,7 +18,7 @@ set -euo pipefail
 SCHEME="Filmstack (Release)"
 APP_NAME="Filmstack"
 KEYCHAIN_PROFILE="notary"
-SPARKLE_VERSION="2.9.1"
+SPARKLE_VERSION="2.10.1"
 GITHUB_REPO="memfrag/Filmstack"
 
 # --- Paths ---
