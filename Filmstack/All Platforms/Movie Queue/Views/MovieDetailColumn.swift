@@ -450,6 +450,9 @@ struct MovieDetailColumn: View {
                 if !movie.isDemo {
                     Button("Open in Letterboxd") { open(letterboxdURL(for: movie)) }
                     Button("Open in IMDb") { open(imdbURL(for: movie)) }
+                    if showsFilmstaden {
+                        Button("Open in Filmstaden") { openFilmstaden(for: movie) }
+                    }
                     Divider()
                 }
                 Button("Delete", role: .destructive) { showingDeleteConfirmation = true }
@@ -499,6 +502,9 @@ struct MovieDetailColumn: View {
                 if !movie.isDemo {
                     Button("Open in Letterboxd") { open(letterboxdURL(for: movie)) }
                     Button("Open in IMDb") { open(imdbURL(for: movie)) }
+                    if showsFilmstaden {
+                        Button("Open in Filmstaden") { openFilmstaden(for: movie) }
+                    }
                     Divider()
                 }
                 Button("Delete", role: .destructive) { showingDeleteConfirmation = true }
@@ -512,6 +518,27 @@ struct MovieDetailColumn: View {
     private func open(_ url: URL?) {
         guard let url else { return }
         openURL(url)
+    }
+
+    /// Filmstaden is a Swedish cinema chain.
+    private var showsFilmstaden: Bool {
+        appSettings.releaseRegion.uppercased() == "SE"
+    }
+
+    /// Opens the movie's Filmstaden page, which is addressed by the Swedish
+    /// title: looked up on TMDB, falling back to the title we have.
+    private func openFilmstaden(for movie: Movie) {
+        let fallback = movie.title
+        let tmdbID = movie.tmdbID
+        Task {
+            var title = fallback
+            if let tmdbID,
+               let swedish = try? await AppEnvironment.default.movieAPIClient
+                .fetchLocalizedTitle(tmdbID: tmdbID, language: "sv-SE") {
+                title = swedish
+            }
+            open(Filmstaden.url(title: title))
+        }
     }
 }
 

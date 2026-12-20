@@ -73,6 +73,10 @@ final class DemoMovieAPIClient: MovieAPIClient {
             .map(\.searchResult)
     }
 
+    func fetchLocalizedTitle(tmdbID: Int, language: String) async throws -> String? {
+        nil
+    }
+
     func posterURL(path: String, size: PosterSize) -> URL? {
         TMDBImage.posterURL(path: path, size: size)
     }
@@ -123,6 +127,10 @@ final class DemoAwareMovieAPIClient: MovieAPIClient {
 
     func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult] {
         try await current.fetchRecommendations(tmdbID: tmdbID)
+    }
+
+    func fetchLocalizedTitle(tmdbID: Int, language: String) async throws -> String? {
+        try await current.fetchLocalizedTitle(tmdbID: tmdbID, language: language)
     }
 
     func posterURL(path: String, size: PosterSize) -> URL? {

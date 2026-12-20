@@ -17,6 +17,8 @@ protocol MovieAPIClient: Sendable {
     func fetchDiscover(list: DiscoverList, region: String?) async throws -> [MovieSearchResult]
     /// TMDB's "people who liked this also liked" list for a movie.
     func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult]
+    /// The movie's title in a language ("sv-SE"), or nil when TMDB has none.
+    func fetchLocalizedTitle(tmdbID: Int, language: String) async throws -> String?
     func posterURL(path: String, size: PosterSize) -> URL?
     func validateToken(_ token: String) async throws -> Bool
 }

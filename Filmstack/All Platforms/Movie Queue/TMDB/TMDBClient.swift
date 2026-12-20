@@ -167,6 +167,11 @@ final class TMDBClient: MovieAPIClient {
         return try searchResults(from: data)
     }
 
+    func fetchLocalizedTitle(tmdbID: Int, language: String) async throws -> String? {
+        let data = try await get("movie/\(tmdbID)", queryItems: [URLQueryItem(name: "language", value: language)])
+        return try decode(TitleResponse.self, from: data).title?.nilIfBlank
+    }
+
     private func searchResults(from data: Data) throws -> [MovieSearchResult] {
         let response = try decode(SearchResponse.self, from: data)
         return response.results.map { item in
@@ -290,6 +295,10 @@ final class TMDBClient: MovieAPIClient {
 }
 
 // MARK: - TMDB response DTOs
+
+private struct TitleResponse: Decodable {
+    let title: String?
+}
 
 private struct SearchResponse: Decodable {
     let results: [Item]

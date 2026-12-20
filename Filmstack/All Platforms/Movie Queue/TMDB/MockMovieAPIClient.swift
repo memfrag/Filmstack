@@ -79,6 +79,10 @@ final class MockMovieAPIClient: MovieAPIClient {
         results.filter { $0.tmdbID != tmdbID }
     }
 
+    func fetchLocalizedTitle(tmdbID: Int, language: String) async throws -> String? {
+        nil
+    }
+
     private static let sampleProviders: [WatchProvider] = [
         WatchProvider(name: "Sample Stream", logoPath: nil, access: .stream),
         WatchProvider(name: "Sample Rental", logoPath: nil, access: .rent),
