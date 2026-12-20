@@ -60,6 +60,13 @@ struct DiscoverColumn: View {
             withAnimation { showsForYou = false }
             return
         }
+        showForYou(silently: false)
+    }
+
+    /// Ranks the list against the user's favorites and puts the picks first.
+    /// `silently` (when the list does this by itself) skips the error alert,
+    /// e.g. when nothing has been rated yet.
+    private func showForYou(silently: Bool) {
         if picks[list] != nil {
             withAnimation { showsForYou = true }
             return
@@ -75,7 +82,7 @@ struct DiscoverColumn: View {
                 withAnimation { showsForYou = true }
             } catch is CancellationError {
             } catch {
-                recommendError = FilmstackAI.message(for: error)
+                if !silently { recommendError = FilmstackAI.message(for: error) }
             }
         }
     }
@@ -151,6 +158,9 @@ struct DiscoverColumn: View {
         .task(id: list) {
             showsForYou = false
             await store.ensureLoaded(list, region: region)
+            if list.recommendsAutomatically, FilmstackAI.isAvailable, hasMovies, !isRecommending {
+                showForYou(silently: true)
+            }
         }
         .alert("Couldn't Recommend", isPresented: Binding(
             get: { recommendError != nil },

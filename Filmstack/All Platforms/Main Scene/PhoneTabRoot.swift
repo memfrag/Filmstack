@@ -64,6 +64,11 @@ struct PhoneTabRoot: View {
                 selections[.upcoming] = movie
             }
         }
+        // A tapped notification (Opening This Week) opens Browse, which then
+        // pushes the list.
+        .onChange(of: NotificationRouter.shared.pendingDiscoverList, initial: true) { _, list in
+            if list != nil { router.activeSelectable = .discover(.nowPlaying) }
+        }
         .onChange(of: appSettings.showsMaybeLater) { _, shows in
             if !shows && router.activeSelectable == .maybeLater { router.activeSelectable = .queue }
         }
@@ -83,11 +88,12 @@ private struct BrowseTab: View {
     private static let columns = [GridItem(.adaptive(minimum: 360), spacing: 12, alignment: .top)]
 
     @Environment(AppSettings.self) private var appSettings
+    @State private var path: [Route] = []
     private let discover = DiscoverStore.shared
     private let letterboxd = LetterboxdStore.shared
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionHeader("Discover")
@@ -133,6 +139,11 @@ private struct BrowseTab: View {
                 }
             }
             .task { await loadPreviews() }
+        }
+        .onChange(of: NotificationRouter.shared.pendingDiscoverList, initial: true) { _, list in
+            guard let list else { return }
+            path = [.discover(list)]
+            NotificationRouter.shared.pendingDiscoverList = nil
         }
     }
 

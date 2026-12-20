@@ -84,10 +84,14 @@ struct SettingsScreen: View {
 
             Section {
                 Toggle("Release Day Reminders", isOn: $appSettings.releaseNotifications)
+                    .filmSettingsRow()
+                Toggle("Opening This Week", isOn: $appSettings.weeklyOpeningsNotification)
             } header: {
                 Text("Notifications")
             } footer: {
-                Text("A notification at 8:00 on the day a movie in your library comes out.")
+                Text("Release Day Reminders: 8:00 on the day a movie in your library comes out. "
+                     + "Opening This Week: 9:00 on Mondays, the movies opening in cinemas that week, "
+                     + "with picks for you first.")
             }
             .filmSettingsRows()
 

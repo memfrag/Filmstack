@@ -5,6 +5,7 @@
 import SwiftUI
 import SwiftData
 import AppDesign
+import UserNotifications
 #if os(macOS)
 import Sparkle
 #endif
@@ -32,6 +33,8 @@ struct FilmstackApp: App {
     init() {
         AppDesign.apply()
         try? DemoMode.prepare()
+        // Set before launch finishes, so a tap that launched the app is seen.
+        UNUserNotificationCenter.current().delegate = NotificationHandler.shared
     }
 
     var body: some Scene {

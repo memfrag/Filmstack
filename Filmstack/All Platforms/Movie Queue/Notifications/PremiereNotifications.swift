@@ -132,7 +132,8 @@ enum PremiereNotifications {
         }
     }
 
-    private static func isAuthorized(_ center: UNUserNotificationCenter) async -> Bool {
+    /// Whether notifications may be shown, asking the first time.
+    static func isAuthorized(_ center: UNUserNotificationCenter) async -> Bool {
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral:

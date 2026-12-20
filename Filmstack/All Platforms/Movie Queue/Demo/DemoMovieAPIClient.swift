@@ -51,7 +51,7 @@ final class DemoMovieAPIClient: MovieAPIClient {
     func fetchDiscover(list: DiscoverList, region: String?) async throws -> [MovieSearchResult] {
         let all = try library().allRecords
         let sorted: [LibraryArchive.Record] = switch list {
-        case .nowPlaying:
+        case .nowPlaying, .openingThisWeek:
             all.sorted { ($0.releaseDate ?? .distantPast) > ($1.releaseDate ?? .distantPast) }
         case .popular:
             // A stable mix rather than another sort order.

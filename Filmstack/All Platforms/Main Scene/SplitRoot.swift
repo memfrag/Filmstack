@@ -61,6 +61,12 @@ struct SplitRoot: View {
         .toolbarBackground(.clear, for: .windowToolbar)
         #endif
         .onChange(of: router.activeSelectable) { discoverSelection = nil }
+        // A tapped notification (Opening This Week) selects its list.
+        .onChange(of: NotificationRouter.shared.pendingDiscoverList, initial: true) { _, list in
+            guard let list else { return }
+            router.activeSelectable = .discover(list)
+            NotificationRouter.shared.pendingDiscoverList = nil
+        }
         #if os(macOS)
         // macOS has a Settings window instead of a Settings section.
         .onAppear {

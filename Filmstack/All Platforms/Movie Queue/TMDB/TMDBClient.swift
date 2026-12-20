@@ -139,7 +139,18 @@ final class TMDBClient: MovieAPIClient {
             URLQueryItem(name: "page", value: String(page))
         ]
         if list.usesRegion, let region {
-            queryItems.append(URLQueryItem(name: "region", value: region))
+            queryItems.append(URLQueryItem(name: "region", value: region.uppercased()))
+        }
+        if list == .openingThisWeek {
+            // Cinema releases (limited or theatrical) dated this week in the
+            // region; TMDB applies the date range to the region's releases.
+            let week = DiscoverList.openingWeek(containing: Date())
+            queryItems += [
+                URLQueryItem(name: "with_release_type", value: "2|3"),
+                URLQueryItem(name: "release_date.gte", value: week.first),
+                URLQueryItem(name: "release_date.lte", value: week.last),
+                URLQueryItem(name: "sort_by", value: "popularity.desc")
+            ]
         }
 
         let data = try await get(list.path, queryItems: queryItems)

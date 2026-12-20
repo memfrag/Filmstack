@@ -38,6 +38,9 @@ import KeyValueStore
         /// The streaming services the user subscribes to (TMDB provider names).
         case streamingServices
 
+        /// Whether the Monday "opening this week" notification is scheduled.
+        case weeklyOpeningsNotification
+
         // <-- (1 / 3) Add key for new property here
     }
 
@@ -96,6 +99,14 @@ import KeyValueStore
         }
     }
 
+    /// Whether a notification at 9:00 every Monday lists the movies opening
+    /// in cinemas that week. On by default.
+    public var weeklyOpeningsNotification: Bool {
+        didSet {
+            store.save(weeklyOpeningsNotification, for: .weeklyOpeningsNotification)
+        }
+    }
+
     // <-- (2 / 3) Add property for new property here
 
     // MARK: Setup
@@ -117,6 +128,7 @@ import KeyValueStore
         pickerDepthOfField = self.store.load(.pickerDepthOfField, default: false)
         releaseNotifications = self.store.load(.releaseNotifications, default: true)
         streamingServices = self.store.load(.streamingServices, default: [String]())
+        weeklyOpeningsNotification = self.store.load(.weeklyOpeningsNotification, default: true)
 
         // <-- (3 / 3) Add initializer for new property here.
     }
