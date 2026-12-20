@@ -6,6 +6,10 @@ import Foundation
 
 /// A TMDB movie list shown in the Discover section.
 nonisolated enum DiscoverList: String, Codable, Hashable, Sendable, CaseIterable {
+    /// Picks made twice a week from TMDB recommendations for the user's
+    /// favorites and new releases, ranked by Apple Intelligence
+    /// (`ForYouPicks`). Not a TMDB list.
+    case forYou
     /// Movies opening in cinemas in the user's region this week (Monday to
     /// Sunday), with For You picks first.
     case openingThisWeek
@@ -17,6 +21,7 @@ nonisolated enum DiscoverList: String, Codable, Hashable, Sendable, CaseIterable
     var title: String {
         switch self {
         case .openingThisWeek: "Opening This Week"
+        case .forYou: "For You"
         case .nowPlaying: "Now Playing"
         case .popular: "Popular"
         case .topRated: "Top Rated"
@@ -27,6 +32,7 @@ nonisolated enum DiscoverList: String, Codable, Hashable, Sendable, CaseIterable
     var systemImage: String {
         switch self {
         case .openingThisWeek: "popcorn"
+        case .forYou: "sparkles"
         case .nowPlaying: "play.circle"
         case .popular: "flame"
         case .topRated: "star"
@@ -38,6 +44,7 @@ nonisolated enum DiscoverList: String, Codable, Hashable, Sendable, CaseIterable
     var path: String {
         switch self {
         case .openingThisWeek: "discover/movie"
+        case .forYou: ""
         case .nowPlaying: "movie/now_playing"
         case .popular: "movie/popular"
         case .topRated: "movie/top_rated"

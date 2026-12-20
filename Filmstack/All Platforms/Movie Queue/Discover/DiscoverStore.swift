@@ -35,6 +35,10 @@ final class DiscoverStore {
 
     /// Loads the list, reusing today's cache when present.
     func ensureLoaded(_ list: DiscoverList, region: String?) async {
+        if list == .forYou {
+            phases[list] = ForYouPicks.shared.phase
+            return
+        }
         if let day = fetchedDay[list], Calendar.current.isDateInToday(day),
            case .loaded = phases[list] {
             return
@@ -44,6 +48,10 @@ final class DiscoverStore {
 
     /// Forces a fresh fetch regardless of the cache.
     func refresh(_ list: DiscoverList, region: String?) async {
+        if list == .forYou {
+            phases[list] = ForYouPicks.shared.phase
+            return
+        }
         phases[list] = .loading
         do {
             let movies = try await client.fetchDiscover(list: list, region: region)
@@ -53,6 +61,11 @@ final class DiscoverStore {
         } catch {
             phases[list] = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    /// The For You list's state, set by `ForYouPicks` (not cached here).
+    func setForYou(_ phase: Phase) {
+        phases[.forYou] = phase
     }
 
     /// Drops every list and the disk cache, for when the data source changes
@@ -82,7 +95,7 @@ final class DiscoverStore {
         else { return }
 
         for (key, entry) in entries {
-            guard let list = DiscoverList(rawValue: key) else { continue }
+            guard let list = DiscoverList(rawValue: key), list != .forYou else { continue }
             fetchedDay[list] = entry.day
             phases[list] = .loaded(entry.movies)
         }

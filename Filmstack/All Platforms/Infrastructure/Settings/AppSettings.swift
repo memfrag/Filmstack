@@ -41,6 +41,9 @@ import KeyValueStore
         /// Whether the Monday "opening this week" notification is scheduled.
         case weeklyOpeningsNotification
 
+        /// Whether new For You picks found in the background are announced.
+        case forYouNotification
+
         // <-- (1 / 3) Add key for new property here
     }
 
@@ -107,6 +110,14 @@ import KeyValueStore
         }
     }
 
+    /// Whether a notification announces new For You picks made in the
+    /// background (twice a week). On by default.
+    public var forYouNotification: Bool {
+        didSet {
+            store.save(forYouNotification, for: .forYouNotification)
+        }
+    }
+
     // <-- (2 / 3) Add property for new property here
 
     // MARK: Setup
@@ -129,6 +140,7 @@ import KeyValueStore
         releaseNotifications = self.store.load(.releaseNotifications, default: true)
         streamingServices = self.store.load(.streamingServices, default: [String]())
         weeklyOpeningsNotification = self.store.load(.weeklyOpeningsNotification, default: true)
+        forYouNotification = self.store.load(.forYouNotification, default: true)
 
         // <-- (3 / 3) Add initializer for new property here.
     }

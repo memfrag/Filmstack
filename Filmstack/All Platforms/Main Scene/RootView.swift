@@ -34,6 +34,7 @@ struct RootView: View {
             .movieContextBackfill()
             .availabilityRefresh()
             .weeklyOpeningsNotification()
+            .forYouPicks()
             .moodTagging()
     }
 

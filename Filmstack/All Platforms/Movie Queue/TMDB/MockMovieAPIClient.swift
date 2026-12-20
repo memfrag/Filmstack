@@ -75,6 +75,10 @@ final class MockMovieAPIClient: MovieAPIClient {
         results
     }
 
+    func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult] {
+        results.filter { $0.tmdbID != tmdbID }
+    }
+
     private static let sampleProviders: [WatchProvider] = [
         WatchProvider(name: "Sample Stream", logoPath: nil, access: .stream),
         WatchProvider(name: "Sample Rental", logoPath: nil, access: .rent),

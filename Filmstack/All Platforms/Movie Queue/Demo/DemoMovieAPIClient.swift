@@ -51,7 +51,7 @@ final class DemoMovieAPIClient: MovieAPIClient {
     func fetchDiscover(list: DiscoverList, region: String?) async throws -> [MovieSearchResult] {
         let all = try library().allRecords
         let sorted: [LibraryArchive.Record] = switch list {
-        case .nowPlaying, .openingThisWeek:
+        case .nowPlaying, .openingThisWeek, .forYou:
             all.sorted { ($0.releaseDate ?? .distantPast) > ($1.releaseDate ?? .distantPast) }
         case .popular:
             // A stable mix rather than another sort order.
@@ -62,6 +62,15 @@ final class DemoMovieAPIClient: MovieAPIClient {
             all.sorted { ($0.releaseYear ?? 0, $0.title) > ($1.releaseYear ?? 0, $1.title) }
         }
         return sorted.prefix(20).map(\.searchResult)
+    }
+
+    func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult] {
+        // A stable, per-movie slice of the demo library.
+        try library().allRecords
+            .filter { $0.tmdbID != tmdbID }
+            .sorted { (($0.tmdbID ?? 0) ^ tmdbID).hashValueStable < (($1.tmdbID ?? 0) ^ tmdbID).hashValueStable }
+            .prefix(12)
+            .map(\.searchResult)
     }
 
     func posterURL(path: String, size: PosterSize) -> URL? {
@@ -110,6 +119,10 @@ final class DemoAwareMovieAPIClient: MovieAPIClient {
 
     func fetchDiscover(list: DiscoverList, region: String?) async throws -> [MovieSearchResult] {
         try await current.fetchDiscover(list: list, region: region)
+    }
+
+    func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult] {
+        try await current.fetchRecommendations(tmdbID: tmdbID)
     }
 
     func posterURL(path: String, size: PosterSize) -> URL? {

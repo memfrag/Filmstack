@@ -33,7 +33,25 @@ struct DiscoverColumn: View {
     @State private var recommendError: String?
 
     private var currentPicks: [(tmdbID: Int, reason: String)] {
-        showsForYou ? picks[list] ?? [] : []
+        if list == .forYou {
+            return ForYouPicks.shared.picks.map { ($0.result.tmdbID, $0.reason) }
+        }
+        return showsForYou ? picks[list] ?? [] : []
+    }
+
+    /// Fetches the list again; for For You, makes a new round of picks.
+    private func reload() {
+        if list == .forYou {
+            let library = libraryMovies
+            let region = appSettings.releaseRegion
+            Task {
+                await ForYouPicks.shared.refresh(library: library, region: region,
+                                                 client: AppEnvironment.default.movieAPIClient, force: true)
+            }
+        } else {
+            picks[list] = nil
+            Task { await store.refresh(list, region: region) }
+        }
     }
 
     private func reason(for movie: MovieSearchResult) -> String? {
@@ -132,7 +150,7 @@ struct DiscoverColumn: View {
                 Label("View", systemImage: viewMode == .grid ? "square.grid.2x2" : "list.bullet")
             }
         }
-            if FilmstackAI.isAvailable {
+            if FilmstackAI.isAvailable, list != .forYou {
                 ToolbarItem {
                     Button(action: toggleForYou) {
                         if isRecommending {
@@ -146,18 +164,20 @@ struct DiscoverColumn: View {
                 }
             }
             ToolbarItem {
-                Button {
-                    picks[list] = nil
-                    Task { await store.refresh(list, region: region) }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                Button(action: reload) {
+                    Label(list == .forYou ? "New Picks" : "Refresh", systemImage: "arrow.clockwise")
                 }
-                .disabled(store.phase(for: list) == .loading)
+                .help(list == .forYou ? "Pick new movies for you now" : "Load the list again")
+                .disabled(store.phase(for: list) == .loading || ForYouPicks.shared.isRefreshing)
             }
         }
         .task(id: list) {
             showsForYou = false
             await store.ensureLoaded(list, region: region)
+            if list == .forYou, ForYouPicks.shared.isDue {
+                await ForYouPicks.shared.refresh(library: libraryMovies, region: appSettings.releaseRegion,
+                                                 client: AppEnvironment.default.movieAPIClient)
+            }
             if list.recommendsAutomatically, FilmstackAI.isAvailable, hasMovies, !isRecommending {
                 showForYou(silently: true)
             }
@@ -183,7 +203,7 @@ struct DiscoverColumn: View {
                 Label("\(currentPicks.count) for you", systemImage: "sparkles")
                     .font(.title3)
                     .foregroundStyle(Palette.accentBright)
-            } else if case .loaded(let movies) = store.phase(for: list) {
+            } else if case .loaded(let movies) = store.phase(for: list), list != .forYou {
                 Text("\(movies.count) movies")
                     .font(.title3)
                     .foregroundStyle(Palette.textSecondary)
@@ -201,6 +221,11 @@ struct DiscoverColumn: View {
         switch store.phase(for: list) {
         case .idle, .loading:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .loaded(let movies) where movies.isEmpty && list == .forYou:
+            ContentUnavailableView("No Picks Yet", systemImage: "sparkles",
+                                   description: Text(FilmstackAI.isAvailable
+                                       ? "Twice a week, Filmstack picks new movies like the ones you've rated highest."
+                                       : "Picks for you need Apple Intelligence."))
         case .loaded(let movies) where movies.isEmpty:
             ContentUnavailableView("Nothing Here", systemImage: "film",
                                    description: Text("TMDB returned no movies for this list."))
@@ -216,7 +241,7 @@ struct DiscoverColumn: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Try Again") { Task { await store.refresh(list, region: region) } }
+                Button("Try Again", action: reload)
             }
         }
     }

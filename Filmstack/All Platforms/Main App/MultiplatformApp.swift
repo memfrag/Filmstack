@@ -47,6 +47,12 @@ struct FilmstackApp: App {
                 #endif
         }
         .modelContainer(MovieStore.library)
+        #if os(iOS)
+        // Twice-weekly For You picks, when iOS wakes the app.
+        .backgroundTask(.appRefresh(ForYouBackground.taskIdentifier)) {
+            await ForYouBackground.run()
+        }
+        #endif
         #if os(macOS)
         .defaultSize(width: 1100, height: 720)
         .windowResizability(.contentMinSize)

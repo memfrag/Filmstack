@@ -177,6 +177,10 @@ private struct BrowseTab: View {
 
     private func subtitle(for list: DiscoverList) -> String {
         switch discover.phase(for: list) {
+        case .loaded(let movies) where movies.isEmpty && list == .forYou:
+            String(localized: "Picked twice a week")
+        case .loaded(let movies) where list == .forYou:
+            String(localized: "\(movies.count) picks")
         case .loaded(let movies):
             movies.count == 1 ? String(localized: "1 movie") : String(localized: "\(movies.count) movies")
         case .loading, .idle:

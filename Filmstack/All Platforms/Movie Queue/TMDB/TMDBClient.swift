@@ -111,6 +111,8 @@ final class TMDBClient: MovieAPIClient {
     private static let discoverPageCount = 3
 
     func fetchDiscover(list: DiscoverList, region: String?) async throws -> [MovieSearchResult] {
+        // For You is made by ForYouPicks, not fetched.
+        guard list != .forYou else { return [] }
         var combined: [MovieSearchResult] = []
         var seen = Set<Int>()
 
@@ -154,6 +156,18 @@ final class TMDBClient: MovieAPIClient {
         }
 
         let data = try await get(list.path, queryItems: queryItems)
+        return try searchResults(from: data)
+    }
+
+    func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult] {
+        let data = try await get("movie/\(tmdbID)/recommendations", queryItems: [
+            URLQueryItem(name: "language", value: "en-US"),
+            URLQueryItem(name: "page", value: "1")
+        ])
+        return try searchResults(from: data)
+    }
+
+    private func searchResults(from data: Data) throws -> [MovieSearchResult] {
         let response = try decode(SearchResponse.self, from: data)
         return response.results.map { item in
             let parsed = Self.parseReleaseDate(item.releaseDate)

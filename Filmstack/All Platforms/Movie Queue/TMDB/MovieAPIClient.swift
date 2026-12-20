@@ -15,6 +15,8 @@ protocol MovieAPIClient: Sendable {
     func fetchWatchProviders(tmdbID: Int, region: String?) async throws -> WatchAvailability
     /// Fetches a TMDB discover list (now playing, popular, top rated, upcoming).
     func fetchDiscover(list: DiscoverList, region: String?) async throws -> [MovieSearchResult]
+    /// TMDB's "people who liked this also liked" list for a movie.
+    func fetchRecommendations(tmdbID: Int) async throws -> [MovieSearchResult]
     func posterURL(path: String, size: PosterSize) -> URL?
     func validateToken(_ token: String) async throws -> Bool
 }
