@@ -43,8 +43,11 @@ nonisolated struct WatchProvider: Codable, Hashable, Sendable {
     }
 }
 
-/// Resolved streaming availability for a region: providers plus the JustWatch link.
+/// Resolved availability for a region: providers, the JustWatch link, and
+/// the regional cinema and digital release dates.
 struct WatchAvailability: Sendable {
     var providers: [WatchProvider]
     var link: URL?
+    var theatricalRelease: Date?
+    var digitalRelease: Date?
 }

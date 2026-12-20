@@ -505,11 +505,8 @@ struct MoviePickerView: View {
             .fetchWatchProviders(tmdbID: tmdbID, region: appSettings.releaseRegion),
               movie.modelContext != nil else { return }
         withAnimation(.smooth(duration: 0.3)) {
-            movie.watchProviders = availability.providers
+            movie.apply(availability)
         }
-        movie.justWatchURL = availability.link
-        movie.watchProvidersUpdatedAt = Date()
-        movie.updatedAt = Date()
         try? context.save()
     }
 

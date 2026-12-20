@@ -138,11 +138,30 @@ struct MovieListColumn: View {
     }
 
     private var filteredMovies: [Movie] {
-        var result = filter.isActive ? sectionMovies.filter(filter.matches) : sectionMovies
+        let services = Set(appSettings.streamingServices)
+        let now = Date()
+        var result = filter.isActive
+            ? sectionMovies.filter { filter.matches($0, streamingServices: services, now: now) }
+            : sectionMovies
         if !searchText.isEmpty {
             result = result.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
         }
         return result
+    }
+
+    /// The availability options that some movie in this section has, plus any
+    /// already selected (so they can be turned off). None in Upcoming, where
+    /// every movie is upcoming.
+    private var availableAvailability: [MovieAvailability] {
+        guard section != .upcoming else { return [] }
+        let services = Set(appSettings.streamingServices)
+        let now = Date()
+        let present = sectionMovies.reduce(into: Set<MovieAvailability>()) {
+            $0.formUnion($1.availability(streamingServices: services, now: now))
+        }
+        return MovieAvailability.allCases.filter {
+            present.contains($0) || filter.availability.contains($0.rawValue)
+        }
     }
 
     /// Genres present in this section, sorted — the available genre filters.
@@ -169,7 +188,8 @@ struct MovieListColumn: View {
     }
 
     private var hasFilters: Bool {
-        !availableGenres.isEmpty || !availableSources.isEmpty || !availableLocations.isEmpty
+        !availableAvailability.isEmpty
+            || !availableGenres.isEmpty || !availableSources.isEmpty || !availableLocations.isEmpty
             || !availableMoods.isEmpty
     }
 
@@ -322,6 +342,7 @@ struct MovieListColumn: View {
     private var filterPopover: some View {
         FilterPopover(
             filter: $filter,
+            availability: availableAvailability,
             genres: availableGenres,
             sources: availableSources,
             locations: availableLocations,
@@ -442,6 +463,13 @@ struct MovieListColumn: View {
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                ForEach(MovieAvailability.allCases.filter { filter.availability.contains($0.rawValue) },
+                        id: \.self) { availability in
+                    FilterChip(label: availability.title, systemImage: availability.systemImage) {
+                        filter.toggleAvailability(availability.rawValue)
+                    }
+                    .transition(chipTransition)
+                }
                 ForEach(filter.genres.sorted(), id: \.self) { genre in
                     FilterChip(label: genre, systemImage: "theatermasks") {
                         filter.toggleGenre(genre)

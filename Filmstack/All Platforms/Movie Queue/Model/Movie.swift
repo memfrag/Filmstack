@@ -54,6 +54,14 @@ final class Movie {
     var justWatchURLString: String?
     /// When streaming availability was last fetched (it changes over time).
     var watchProvidersUpdatedAt: Date?
+    /// The cinema release in the user's region (TMDB theatrical or limited),
+    /// for the In Theaters filter.
+    var theatricalReleaseDate: Date?
+    /// The digital release in the user's region; it ends the cinema run.
+    var digitalReleaseDate: Date?
+    /// When the providers and regional release dates were last fetched
+    /// together. Nil for movies saved before they were stored.
+    var availabilityFetchedAt: Date?
 
     // Optional external links
     var imdbID: String?

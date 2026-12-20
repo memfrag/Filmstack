@@ -9,6 +9,8 @@ import Foundation
 /// Within a category (genres, sources) selections are OR'd; across categories
 /// they are AND'd. An empty category imposes no constraint.
 struct LibraryFilter: Equatable {
+    /// `MovieAvailability` raw values.
+    var availability: Set<String> = []
     var genres: Set<String> = []
     var sources: Set<String> = []
     var locations: Set<String> = []
@@ -22,12 +24,17 @@ struct LibraryFilter: Equatable {
 
     var isActive: Bool { activeCount > 0 }
     var activeCount: Int {
-        genres.count + sources.count + locations.count + moods.count
+        availability.count + genres.count + sources.count + locations.count + moods.count
             + (maxRuntimeMinutes == nil ? 0 : 1)
             + (minYear == nil && maxYear == nil ? 0 : 1)
     }
 
-    func matches(_ movie: Movie) -> Bool {
+    /// - Parameter streamingServices: The services the user subscribes to;
+    ///   empty means the Streaming filter accepts any service.
+    func matches(_ movie: Movie, streamingServices: Set<String> = [], now: Date = Date()) -> Bool {
+        let availabilityOK = availability.isEmpty
+            || !Set(movie.availability(streamingServices: streamingServices, now: now).map(\.rawValue))
+                .isDisjoint(with: availability)
         let genreOK = genres.isEmpty || !Set(movie.genres).isDisjoint(with: genres)
         let sourceOK = sources.isEmpty || (movie.source.map(sources.contains) ?? false)
         let locationOK = locations.isEmpty || (movie.streamingLocation.map(locations.contains) ?? false)
@@ -35,7 +42,7 @@ struct LibraryFilter: Equatable {
         let runtimeOK = maxRuntimeMinutes.map { max in (movie.runtimeMinutes ?? 0) <= max } ?? true
         let year = movie.releaseYear ?? 0
         let yearOK = (minYear.map { year >= $0 } ?? true) && (maxYear.map { year <= $0 } ?? true)
-        return genreOK && sourceOK && locationOK && moodOK && runtimeOK && yearOK
+        return availabilityOK && genreOK && sourceOK && locationOK && moodOK && runtimeOK && yearOK
     }
 
     /// A short label for the year range, e.g. "1990–1999" or "From 2010".
@@ -45,6 +52,14 @@ struct LibraryFilter: Equatable {
         case let (min?, nil): String(localized: "From \(String(min))")
         case let (nil, max?): String(localized: "Until \(String(max))")
         case (nil, nil): nil
+        }
+    }
+
+    mutating func toggleAvailability(_ availability: String) {
+        if self.availability.contains(availability) {
+            self.availability.remove(availability)
+        } else {
+            self.availability.insert(availability)
         }
     }
 
@@ -65,6 +80,7 @@ struct LibraryFilter: Equatable {
     }
 
     mutating func clear() {
+        availability.removeAll()
         genres.removeAll()
         sources.removeAll()
         locations.removeAll()

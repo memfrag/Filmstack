@@ -64,10 +64,21 @@ struct SettingsScreen: View {
 
             Section {
                 Toggle("Show Maybe Later", isOn: $appSettings.showsMaybeLater)
+                    .filmSettingsRow()
+                NavigationLink {
+                    StreamingServicesScreen()
+                } label: {
+                    LabeledContent("Streaming Services") {
+                        Text(appSettings.streamingServices.isEmpty
+                             ? String(localized: "All")
+                             : "\(appSettings.streamingServices.count)")
+                    }
+                }
             } header: {
                 Text("Library")
             } footer: {
-                Text("A separate list for movies you're not sure about yet.")
+                Text("Maybe Later is a separate list for movies you're not sure about yet. "
+                     + "With streaming services picked, the Streaming filter only shows movies on them.")
             }
             .filmSettingsRows()
 

@@ -35,6 +35,9 @@ import KeyValueStore
         /// Whether release-day notifications are scheduled.
         case releaseNotifications
 
+        /// The streaming services the user subscribes to (TMDB provider names).
+        case streamingServices
+
         // <-- (1 / 3) Add key for new property here
     }
 
@@ -84,6 +87,15 @@ import KeyValueStore
         }
     }
 
+    /// The streaming services the user subscribes to, as TMDB provider names.
+    /// The Availability filter's Streaming option only counts these; empty
+    /// counts every service.
+    public var streamingServices: [String] {
+        didSet {
+            store.save(streamingServices, for: .streamingServices)
+        }
+    }
+
     // <-- (2 / 3) Add property for new property here
 
     // MARK: Setup
@@ -104,6 +116,7 @@ import KeyValueStore
         showsMaybeLater = self.store.load(.showsMaybeLater, default: false)
         pickerDepthOfField = self.store.load(.pickerDepthOfField, default: false)
         releaseNotifications = self.store.load(.releaseNotifications, default: true)
+        streamingServices = self.store.load(.streamingServices, default: [String]())
 
         // <-- (3 / 3) Add initializer for new property here.
     }

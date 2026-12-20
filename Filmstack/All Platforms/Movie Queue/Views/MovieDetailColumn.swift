@@ -383,10 +383,7 @@ struct MovieDetailColumn: View {
                 // The movie may have been deleted while the request was in flight;
                 // don't write back to a detached object.
                 guard movie.modelContext != nil else { return }
-                movie.watchProviders = availability.providers
-                movie.justWatchURL = availability.link
-                movie.watchProvidersUpdatedAt = Date()
-                movie.updatedAt = Date()
+                movie.apply(availability)
                 try? context.save()
             } catch {
                 // Availability refresh is best-effort; leave existing data in place.

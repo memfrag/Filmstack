@@ -50,6 +50,9 @@ struct MovieDetails: Codable, Sendable {
     var certification: String?
     var originalLanguage: String?
     var countries: [String] = []
+    /// Regional cinema and digital release dates, for the availability filter.
+    var theatricalReleaseDate: Date?
+    var digitalReleaseDate: Date?
 
     init(
         tmdbID: Int,
@@ -122,6 +125,9 @@ extension Movie {
             status: status
         )
         applyContext(from: details)
+        theatricalReleaseDate = details.theatricalReleaseDate
+        digitalReleaseDate = details.digitalReleaseDate
+        availabilityFetchedAt = Date()
     }
 
     /// Copies the AI context fields from fetched details.

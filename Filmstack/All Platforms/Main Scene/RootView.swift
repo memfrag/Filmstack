@@ -32,6 +32,7 @@ struct RootView: View {
         root
             .premiereNotifications()
             .movieContextBackfill()
+            .availabilityRefresh()
             .moodTagging()
     }
 

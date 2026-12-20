@@ -94,6 +94,8 @@ final class TMDBClient: MovieAPIClient {
         details.certification = response.releaseDates?.certification(region: region)
         details.originalLanguage = response.originalLanguage?.nilIfBlank
         details.countries = (response.productionCountries ?? []).map(\.name)
+        details.theatricalReleaseDate = response.releaseDates?.theatricalRelease(region: region)
+        details.digitalReleaseDate = response.releaseDates?.digitalRelease(region: region)
         return details
     }
 
@@ -162,10 +164,19 @@ final class TMDBClient: MovieAPIClient {
     // MARK: - Watch providers
 
     func fetchWatchProviders(tmdbID: Int, region: String?) async throws -> WatchAvailability {
-        let data = try await get("movie/\(tmdbID)/watch/providers", queryItems: [])
-        let response = try decode(WatchProvidersResponse.self, from: data)
-        let resolved = response.availability(forRegion: region)
-        return WatchAvailability(providers: resolved.providers, link: resolved.link)
+        // The movie with just its providers and release dates appended: one
+        // request for everything the availability filter needs.
+        let data = try await get("movie/\(tmdbID)", queryItems: [
+            URLQueryItem(name: "append_to_response", value: "release_dates,watch/providers")
+        ])
+        let response = try decode(AvailabilityResponse.self, from: data)
+        let resolved = response.watchProviders?.availability(forRegion: region) ?? (link: nil, providers: [])
+        return WatchAvailability(
+            providers: resolved.providers,
+            link: resolved.link,
+            theatricalRelease: response.releaseDates?.theatricalRelease(region: region),
+            digitalRelease: response.releaseDates?.digitalRelease(region: region)
+        )
     }
 
     // MARK: - Posters
@@ -237,7 +248,7 @@ final class TMDBClient: MovieAPIClient {
 
     /// Parses TMDB's "yyyy-MM-dd" date string without a (non-Sendable) shared
     /// `DateFormatter`.
-    private static func parseReleaseDate(_ string: String?) -> (date: Date?, year: Int?) {
+    fileprivate static func parseReleaseDate(_ string: String?) -> (date: Date?, year: Int?) {
         guard let string, !string.isEmpty else { return (nil, nil) }
         let parts = string.split(separator: "-")
         guard let year = parts.first.flatMap({ Int($0) }) else { return (nil, nil) }
@@ -321,6 +332,16 @@ private struct DetailsResponse: Decodable {
         case releaseDate = "release_date"
         case voteAverage = "vote_average"
         case imdbID = "imdb_id"
+        case releaseDates = "release_dates"
+        case watchProviders = "watch/providers"
+    }
+}
+
+private struct AvailabilityResponse: Decodable {
+    let releaseDates: ReleaseDates?
+    let watchProviders: WatchProvidersResponse?
+
+    enum CodingKeys: String, CodingKey {
         case releaseDates = "release_dates"
         case watchProviders = "watch/providers"
     }
@@ -429,6 +450,26 @@ private struct ReleaseDates: Decodable {
             }
         }
         return country.releaseDates.map(\.releaseDate).min()
+    }
+
+    /// The earliest cinema release (theatrical or limited) in the region.
+    func theatricalRelease(region: String?) -> Date? {
+        earliest(ofTypes: [2, 3], region: region)
+    }
+
+    /// The earliest digital release in the region.
+    func digitalRelease(region: String?) -> Date? {
+        earliest(ofTypes: [4], region: region)
+    }
+
+    private func earliest(ofTypes types: Set<Int>, region: String?) -> Date? {
+        guard let region,
+              let country = results.first(where: { $0.iso31661.caseInsensitiveCompare(region) == .orderedSame })
+        else { return nil }
+        return country.releaseDates
+            .filter { types.contains($0.type) }
+            .compactMap { TMDBClient.parseReleaseDate(String($0.releaseDate.prefix(10))).date }
+            .min()
     }
 }
 

@@ -8,6 +8,8 @@ import SwiftUI
 struct FilterPopover: View {
 
     @Binding var filter: LibraryFilter
+    /// The availability options that apply to movies in the list.
+    var availability: [MovieAvailability] = []
     let genres: [String]
     let sources: [String]
     var locations: [String] = []
@@ -20,6 +22,15 @@ struct FilterPopover: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if !availability.isEmpty {
+                        group(
+                            "Availability",
+                            items: availability.map(\.rawValue),
+                            label: { MovieAvailability(rawValue: $0)?.title ?? $0 },
+                            isOn: { filter.availability.contains($0) },
+                            toggle: { filter.toggleAvailability($0) }
+                        )
+                    }
                     if !genres.isEmpty {
                         group(
                             "Genre",
